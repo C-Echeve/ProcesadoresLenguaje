@@ -297,7 +297,11 @@ y_DR (?i:y)
 {literal_booleano_DR} {
 	// printf("(literal_booleano_TK, %s)\n",yytext);
 	yylval.literal.tipoDelValor = BOOLEANO;
-	yylval.literal.valor.valorBooleano = yytext;
+	if (yytext[0] == 'v' || yytext[0] == 'V') {
+		yylval.literal.valor.valorBooleano = VERDADERO;
+	} else {
+		yylval.literal.valor.valorBooleano = FALSO;
+	}
 	return literal_TK;
 }
 {literal_entero_DR} {
@@ -343,6 +347,10 @@ y_DR (?i:y)
 
 {identificador_DR} {
 	// printf("(identificador_TK, %s)\n", yytext);
+	yylval.identificador = strdup(yytext);
+	if (yylval.identificador == NULL) {
+		errorEnScanner("No hay memoria para guardar el identificador %s\n", yytext);
+	}
 	return identificador_TK;
 }
 
