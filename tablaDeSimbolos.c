@@ -3,8 +3,6 @@
 #include <string.h>
 #include "tablaDeSimbolos.h"
 
-const char* stringNombreTipo[] = {"BOOLEANO", "CADENA", "CARACTER", "ENTERO", "REAL"};
-const char* stringNombreSimbolo[] = {"CONSTANTE", "VARIABLE"};
 
 void nuevaTablaDeSimbolos(TablaDeSimbolos * pts) {
     pts->numSimbolos = 0;
@@ -64,20 +62,46 @@ bool insertaConstante(TablaDeSimbolos * pts, char * pnombre, LiteralT literal) {
     }
 }
 
-/*
-void modificaSimbolo(TablaDeSimbolos * pts, char * pnombre, LiteralT v){
-    Celda c = {0};
+int contadorTemporales = 0;
+
+int nuevoTemporal(TablaDeSimbolos *pts, Tipo tipo) {
+    char nombre[30];
+    contadorTemporales += 1;
+    sprintf(nombre, "T%d", contadorTemporales);
+    char *nombreTemporal = strdup(nombre);
+
+    if (!insertaVariable(pts, nombreTemporal, tipo)) {
+        contadorTemporales -= 1;
+        return -1;
+    }
+
+    int index = buscaSimbolo(pts, nombreTemporal);
+    pts->tabla[index]->simb = TEMPORAL;
+    return index;
+}
+
+int buscaSimbolo(TablaDeSimbolos *pts, char *pnombre) {
     int i = 0;
-    while (i < pts->numSimbolos && strcmp(pnombre, pts->tabla[i].nombre))
+    while (i < pts->numSimbolos && strcmp(pnombre, pts->tabla[i].nombre)) {
         i += 1;
-    if (i < pts->numSimbolos){
-        c.valor = v;
+    }
+    if (i < pts->numSimbolos) {
+        return i;
     }    
     else {
-        printf("No se ha declarado ninguna simbolo llamada %s\n", pnombre);
+        printf("No se ha declarado ningun simbolo llamada %s\n", pnombre);
+        return -1;
     }
 }
-*/
+
+void modificaTipo(TablaDeSimbolos *pts, int posicion, Tipo newTipo) {
+    int i = 0;
+    if ((posicion < 0) || (posicion >= pts->numSimbolos)) {
+        printf("Posicion del simbolo a modificar incorrecta %d\n", posicion);
+        return -1;
+    }
+    pts->tabla[posicion]->tipo = newTipo;
+}
 
 void imprimeTablaDeSimbolos(TablaDeSimbolos ts){
     if (ts.numSimbolos == 0) { 

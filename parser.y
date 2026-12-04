@@ -18,11 +18,15 @@
 	#include "listaDeIdentificadores.h"
 	#include "literal.h"
 	#include "tablaDeSimbolos.h"
+	#include "tradExpresiones.h"
+	#include "tablaDeCuadruplas.h"
 
 	int yylex(); // Usamos la funcion que se crea gracias a flex
 	void yyerror(char *); // Prototipo de una funcion necesaria
 	extern FILE* yyin; // Usamos la varible de Flex en la que viene la entrada
 	TablaDeSimbolos ts; // Se guardan las constantes
+	TablaDeCuadruplas tc;
+
 	#define YYDEBUG 1 //Permite activar el modo Debugg de Bison
 %}
 
@@ -128,6 +132,7 @@
 %left menor_igual_TK
 
  // 2.2.3 Operadores aritméticos
+%right UMINUS UPLUS
 %left suma_TK resta_TK
 %left producto_TK division_TK div_TK mod_TK
 
@@ -140,13 +145,15 @@
 	ListaIdentificadores lista_id;
 	LiteralT literal;
 	int entero;
-	TradExpArit expA;
+	TradExpresiones expresion;
 }
 
  //PARTE 2.4: Asignacion de traducciones a las variables
 
 %type <lista_id> lista_id
 %type <tipo> d_tipo
+%type <expresion> expresion
+%type <expresion> operando
 
 %%
 
@@ -309,37 +316,171 @@ decl_sal : sal_TK lista_d_var {
 	;
 
 expresion : expresion suma_TK expresion {
+			Tipo tipo1 = $1.type;
+			Tipo tipo2 = $3.type;
+			Tipo tipo;
 
+			NombreDeTipoT nTipo1 = tipo1.nombre;
+			NombreDeTipoT nTipo2 = tipo2.nombre;
+
+			tipo.clase = TIPO_SIMPLE;
+			if ((nTipo1 == ENTERO) && (nTipo2 == ENTERO)) {
+				tipo.nombre = ENTERO;
+			} else {
+				tipo.nombre = REAL;
+			}
+
+			T = nuevoTemporal(&ts, tipo);
+
+			$$.place = T;
+			$$.type = tipo;
+
+			if (tipo.nombre == ENTERO) {
+				gen(&tc, OP_SUMA_ENTERA, $1.place, $3.place, T);
+			} else {
+				gen(&tc, OP_SUMA_REAL, $1.place, $3.place, T);
+			}
 		}
 	| expresion resta_TK expresion {
+			Tipo tipo1 = $1.type;
+			Tipo tipo2 = $3.type;
+			Tipo tipo;
 
+			NombreDeTipoT nTipo1 = tipo1.nombre;
+			NombreDeTipoT nTipo2 = tipo2.nombre;
+
+			tipo.clase = TIPO_SIMPLE;
+			if ((nTipo1 == ENTERO) && (nTipo2 == ENTERO)) {
+				tipo.nombre = ENTERO;
+			} else {
+				tipo.nombre = REAL;
+			}
+
+			T = nuevoTemporal(&ts, tipo);
+
+			$$.place = T;
+			$$.type = tipo;
+
+			if (tipo.nombre == ENTERO) {
+				gen(&tc, OP_RESTA_ENTERA, $1.place, $3.place, T);
+			} else {
+				gen(&tc, OP_RESTA_REAL, $1.place, $3.place, T);
+			}
 		}
 	| expresion producto_TK expresion {
+			Tipo tipo1 = $1.type;
+			Tipo tipo2 = $3.type;
+			Tipo tipo;
 
+			NombreDeTipoT nTipo1 = tipo1.nombre;
+			NombreDeTipoT nTipo2 = tipo2.nombre;
+
+			tipo.clase = TIPO_SIMPLE;
+			if ((nTipo1 == ENTERO) && (nTipo2 == ENTERO)) {
+				tipo.nombre = ENTERO;
+			} else {
+				tipo.nombre = REAL;
+			}
+
+			T = nuevoTemporal(&ts, tipo);
+
+			$$.place = T;
+			$$.type = tipo;
+
+			if (tipo.nombre == ENTERO) {
+				gen(&tc, OP_PRODUCTO_ENTERO, $1.place, $3.place, T);
+			} else {
+				gen(&tc, OP_PRODUCTO_REAL, $1.place, $3.place, T);
+			}
 		}
 	| expresion division_TK expresion {
+			Tipo tipo;
+			tipo.clase = TIPO_SIMPLE;
+			tipo.nombre = REAL;
+
+			T = nuevoTemporal(&ts, tipo);
+
+			$$.place = T;
+			$$.type = tipo;
+
+			gen(&tc, OP_DIVISION_REAL, $1.place, $3.place, T);
 
 		}
 	| expresion mod_TK expresion {
+			Tipo tipo;
+			tipo.clase = TIPO_SIMPLE;
+			tipo.nombre = ENTERO;
 
+			T = nuevoTemporal(&ts, tipo);
+
+			$$.place = T;
+			$$.type = tipo;
+
+			gen(&tc, OP_MODULO_ENTERO, $1.place, $3.place, T);
 		}
 	| expresion div_TK expresion {
+			Tipo tipo;
+			tipo.clase = TIPO_SIMPLE;
+			tipo.nombre = ENTERO;
 
+			T = nuevoTemporal(&ts, tipo);
+
+			$$.place = T;
+			$$.type = tipo;
+
+			gen(&tc, OP_DIVISION_ENTERA, $1.place, $3.place, T);
 		}
 	| parentesis_apertura_TK expresion parentesis_cierre_TK {
-
+			$$ = $2;
 		}
 	| operando {
-
+			$$ = $1;
 		}
 	| literal_TK {
+			NombreDeTipoT tipoDelValor = literal.tipoDelValor;
+			LiteralT nuevoLiteral;
+
+			if (tipoDelValor == BOOLEANO) {
+				nuevoLiteral = nuevoLiteralBooleano(literal.valor.valorBooleano);
+			} else if (tipoDelValor == CADENA) {
+				nuevoLiteral = nuevoLiteralCadena(literal.valor);
+			} else if (tipoDelValor == CARACTER) {
+				nuevoLiteral = nuevoLiteralCaracter(literal.valor);
+			} else if (tipoDelValor == ENTERO) {
+				nuevoLiteral = nuevoLiteralEntero(literal.valor);
+			} else {
+				nuevoLiteral = nuevoLiteralReal(literal.valor);
+			}
+			
+			char * nombreLiteral = "literal";
+
+			insertaConstante(&ts, nombreLiteral, newLiteral);
+
+			$$.type.clase = TIPO_SIMPLE;
+			$$.type.nombre = literal.tipoDelValor;
+
+			int posIdentificador = buscaSimbolo(&ts, nombreLiteral);
+			$$.place = posLiteral;
 
 		}
-	| resta_TK expresion {
+	| resta_TK expresion %prec UMINUS {
+			Tipo tipo;
+			tipo.clase = TIPO_SIMPLE;
+			tipo.nombre = $2.tipo.nombre;
 
+			T = nuevoTemporal(&ts, tipo);
+
+			$$.place = T;
+			$$.type = tipo;
+
+			if (tipo.nombre == ENTERO) {
+				gen(&tc, OP_NEGACION_ENTERA, $1.place, $3.place, T);
+			} else {
+				gen(&tc, OP_NEGACION_REAL, $1.place, $3.place, T);
+			}
 		}
-	| suma_TK expresion {
-
+	| suma_TK expresion %prec UPLUS {
+			$$ = $2;
 		}
  	| expresion y_TK expresion {
 
@@ -374,7 +515,9 @@ expresion : expresion suma_TK expresion {
 	;
 
 operando : identificador_TK {
-
+			int posIdentificador = buscaSimbolo(&ts, $1);
+			$$.place = posIdentificador;
+			$$.type = ts.tabla[posIdentificador].tipo;
 		}
 	| operando punto_TK operando {
 
@@ -505,6 +648,7 @@ int main(int argc, char **argv){
 	else
 		yyin = stdin;
 	nuevaTablaDeSimbolos(&ts);
+	nuevaTablaDeCuadruplas(&tc);
 	yyparse();
 	imprimeTablaDeSimbolos(ts);
 

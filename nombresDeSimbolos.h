@@ -5,11 +5,13 @@
 
 typedef enum nombreDeSimbolo {
 	CONSTANTE,
-    VARIABLE
+    VARIABLE,
+    TEMPORAL
 } NombreDeSimbolo;
 
 typedef struct variable {
     // Ambito
+    // ...
 } Variable;
 
 typedef LiteralT Constante;
