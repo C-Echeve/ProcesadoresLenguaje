@@ -42,11 +42,21 @@ typedef struct {
     Cuadrupla tabla[MAX_CUADRUPLAS];
 } TablaDeCuadruplas;
 
+typedef struct {
+    int posiciones[MAX_CUADRUPLAS];
+    int cantidad;
+} ListaSaltos;
+
 void nuevaTablaDeCuadruplas(TablaDeCuadruplas *tabla);
 
 
 int gen(TablaDeCuadruplas *tabla, char *operador,
         int operando1, int operando2, int resultado);
+
+/* Las posiciones son indices de cuadruplas de salto pendientes. */
+void backpatch(TablaDeCuadruplas *tabla, const int posiciones[], int cantidad, int destino);
+ListaSaltos makelist(int posicion);
+ListaSaltos merge(ListaSaltos primera, ListaSaltos segunda);
 
 void escribeCodigoIntermedio(FILE *f, const TablaDeCuadruplas *tabla, const TablaDeSimbolos *simbolos);
 

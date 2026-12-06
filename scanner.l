@@ -307,9 +307,41 @@ y_DR (?i:y)
 	return literal_TK;
 }
 {literal_entero_DR} {
-	// printf("(literal_entero_TK, %ld)\n", (long) strtod(yytext, NULL));
+	const unsigned int maximo = (unsigned int)-1 / 2; // Maximo de int en GCC.
+	unsigned int valor = 0;
+	int i = 0;
+	while (yytext[i] != '\0' && yytext[i] != 'e' && yytext[i] != 'E') {
+		unsigned int digito = yytext[i] - '0';
+		if (valor > (maximo - digito) / 10) {
+			errorEnScanner("Literal entero fuera de rango:", yytext);
+		}
+		valor = valor * 10 + digito;
+		i++;
+	}
+
+	if (yytext[i] != '\0' && valor != 0) {
+		unsigned int exponente = 0;
+		i++;
+		while (yytext[i] != '\0') {
+			unsigned int digito = yytext[i] - '0';
+			if (exponente > (maximo - digito) / 10) {
+				errorEnScanner("Literal entero fuera de rango:", yytext);
+			}
+			exponente = exponente * 10 + digito;
+			i++;
+		}
+
+		while (exponente > 0) {
+			if (valor > maximo / 10) {
+				errorEnScanner("Literal entero fuera de rango:", yytext);
+			}
+			valor *= 10;
+			exponente--;
+		}
+	}
+
 	yylval.literal.tipoDelValor = ENTERO;
-	yylval.literal.valor.valorEntero = atoi(yytext);
+	yylval.literal.valor.valorEntero = (int) valor;
 	return literal_TK;
 }
 {literal_real_DR} {
@@ -447,7 +479,8 @@ y_DR (?i:y)
 	return division_TK;
 }
 
-.	{ //Permite que el resto de caracteres no hagan echo
+.	{
+	errorEnScanner("Caracter no reconocido:", yytext);
 }
 
 

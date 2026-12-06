@@ -9,7 +9,7 @@ parser.tab.c parser.tab.h: parser.y
 parser.tab.o: parser.tab.c parser.tab.h listaDeIdentificadores.h literal.h tablaDeSimbolos.h tipo.h nombresDeTipos.h nombresDeSimbolos.h tradExpresiones.h tablaDeCuadruplas.h
 	gcc -c parser.tab.c
 
-lex.yy.o: scanner.l parser.tab.h literal.h nombresDeTipos.h tipo.h listaDeIdentificadores.h tradExpresiones.h
+lex.yy.o: scanner.l parser.tab.h literal.h nombresDeTipos.h tipo.h listaDeIdentificadores.h tradExpresiones.h tablaDeCuadruplas.h tablaDeSimbolos.h nombresDeSimbolos.h
 	flex scanner.l
 	gcc -c lex.yy.c
 

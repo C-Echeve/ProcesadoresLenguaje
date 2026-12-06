@@ -18,6 +18,28 @@ int gen(TablaDeCuadruplas *tabla, char *operador,
     return indice;
 }
 
+void backpatch(TablaDeCuadruplas *tabla, const int posiciones[], int cantidad, int destino) {
+    for (int i = 0; i < cantidad; i++) {
+        tabla->tabla[posiciones[i]].resultado = destino;
+    }
+}
+
+ListaSaltos makelist(int posicion) {
+    ListaSaltos lista = {0};
+    if (posicion >= 0) {
+        lista.posiciones[0] = posicion;
+        lista.cantidad = 1;
+    }
+    return lista;
+}
+
+ListaSaltos merge(ListaSaltos primera, ListaSaltos segunda) {
+    for (int i = 0; i < segunda.cantidad; i++) {
+        primera.posiciones[primera.cantidad++] = segunda.posiciones[i];
+    }
+    return primera;
+}
+
 static const char *textoOperando(int posicion, const TablaDeSimbolos *simbolos,
         char texto[], size_t capacidad) {
     if (posicion < 0 || posicion >= simbolos->numSimbolos) {
@@ -30,6 +52,13 @@ static const char *textoOperando(int posicion, const TablaDeSimbolos *simbolos,
     }
 
     if (simbolo->simb == CONSTANTE && simbolo->nombre[0] == '#') {
+        if (simbolo->valor.tipoDelValor == BOOLEANO) {
+            if (simbolo->valor.valor.valorBooleano == VERDADERO) {
+                return "verdadero";
+            } else {
+                return "falso";
+            }
+        }
         if (simbolo->valor.tipoDelValor == ENTERO) {
             snprintf(texto, capacidad, "%d", simbolo->valor.valor.valorEntero);
             return texto;
