@@ -158,6 +158,7 @@
 %type <expresion> expresion
 %type <expresion> operando
 %type <entero> M
+%type <saltos> N
 %type <saltos> lista_opciones
 
 %%
@@ -214,7 +215,7 @@ declaracion_tipo : tipo_TK lista_d_tipo ftipo_TK composicion_secuencial_TK {
 		}
 	;
 declaracion_cte : const_TK lista_d_cte fconst_TK composicion_secuencial_TK {
-
+			printf("COMPILADOR: Se han añadido las constantes a la tabla de simbolos\n");
 		}
 	;
 declaracion_var : var_TK lista_d_var fvar_TK composicion_secuencial_TK {
@@ -244,22 +245,27 @@ d_tipo : identificador_TK {
 
 		}
 	| entero_TK {
+			$$ = (Tipo){0};
 			$$.clase = TIPO_SIMPLE;
 			$$.nombre = ENTERO;
 		}
 	| booleano_TK {
+			$$ = (Tipo){0};
 			$$.clase = TIPO_SIMPLE;
 			$$.nombre = BOOLEANO;
 		}
 	| caracter_TK {
+			$$ = (Tipo){0};
 			$$.clase = TIPO_SIMPLE;
 			$$.nombre = CARACTER;
 		}
 	| real_TK {
+			$$ = (Tipo){0};
 			$$.clase = TIPO_SIMPLE;
 			$$.nombre = REAL;
 		}
 	| cadena_TK {
+			$$ = (Tipo){0};
 			$$.clase = TIPO_SIMPLE;
 			$$.nombre = CADENA;
 		}				
@@ -276,10 +282,9 @@ lista_campos : /*empty*/ {}
 	;
 
 lista_d_cte : /*empty*/ {
-
 		} 
-	| identificador_TK igual_TK literal_TK {
-
+	| identificador_TK igual_TK literal_TK composicion_secuencial_TK lista_d_cte {
+			insertaConstante(&ts, $1, $3);
 		}
 	;
 lista_d_var : /*empty*/ {
@@ -363,11 +368,18 @@ M : /*empty*/ {
 			$$ = tc.numCuadruplas;
 		}
 	;
+N : /*empty*/ {
+			$$ = makelist(gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO));
+		}
+	;
 
 expresion : expresion suma_TK expresion {
+			$$.verdaderos.cantidad = 0;
+			$$.falsos.cantidad = 0;
+
 			Tipo tipo1 = $1.type;
 			Tipo tipo2 = $3.type;
-			Tipo tipo;
+			Tipo tipo = (Tipo){0};
 
 			NombreDeTipoT nTipo1 = tipo1.nombre;
 			NombreDeTipoT nTipo2 = tipo2.nombre;
@@ -375,27 +387,37 @@ expresion : expresion suma_TK expresion {
 			tipo.clase = TIPO_SIMPLE;
 			if ((nTipo1 == ENTERO) && (nTipo2 == ENTERO)) {
 				tipo.nombre = ENTERO;
-			} else {
-				tipo.nombre = REAL;
-			}
-
-			int T = nuevoTemporal(&ts, tipo);
-
-			$$.verdaderos.cantidad = 0;
-			$$.falsos.cantidad = 0;
-			$$.place = T;
-			$$.type = tipo;
-
-			if (tipo.nombre == ENTERO) {
+				int T = nuevoTemporal(&ts, tipo);
+				$$.place = T;
+				$$.type = tipo;
 				gen(&tc, OP_SUMA_ENTERA, $1.place, $3.place, T);
 			} else {
-				gen(&tc, OP_SUMA_REAL, $1.place, $3.place, T);
+				tipo.nombre = REAL;
+				int op1 = $1.place;
+				int op2 = $3.place;
+
+				if (nTipo1 == ENTERO) {
+					op1 = nuevoTemporal(&ts, tipo);
+					gen(&tc, OP_ENTERO_A_REAL, $1.place, SIN_OPERANDO, op1);
+				}
+				if (nTipo2 == ENTERO) {
+					op2 = nuevoTemporal(&ts, tipo);
+					gen(&tc, OP_ENTERO_A_REAL, $3.place, SIN_OPERANDO, op2);
+				}
+
+				int T = nuevoTemporal(&ts, tipo);
+				$$.place = T;
+				$$.type = tipo;
+				gen(&tc, OP_SUMA_REAL, op1, op2, T);
 			}
 		}
 	| expresion resta_TK expresion {
+			$$.verdaderos.cantidad = 0;
+			$$.falsos.cantidad = 0;
+
 			Tipo tipo1 = $1.type;
 			Tipo tipo2 = $3.type;
-			Tipo tipo;
+			Tipo tipo = (Tipo){0};
 
 			NombreDeTipoT nTipo1 = tipo1.nombre;
 			NombreDeTipoT nTipo2 = tipo2.nombre;
@@ -403,27 +425,37 @@ expresion : expresion suma_TK expresion {
 			tipo.clase = TIPO_SIMPLE;
 			if ((nTipo1 == ENTERO) && (nTipo2 == ENTERO)) {
 				tipo.nombre = ENTERO;
-			} else {
-				tipo.nombre = REAL;
-			}
-
-			int T = nuevoTemporal(&ts, tipo);
-
-			$$.verdaderos.cantidad = 0;
-			$$.falsos.cantidad = 0;
-			$$.place = T;
-			$$.type = tipo;
-
-			if (tipo.nombre == ENTERO) {
+				int T = nuevoTemporal(&ts, tipo);
+				$$.place = T;
+				$$.type = tipo;
 				gen(&tc, OP_RESTA_ENTERA, $1.place, $3.place, T);
 			} else {
-				gen(&tc, OP_RESTA_REAL, $1.place, $3.place, T);
+				tipo.nombre = REAL;
+				int op1 = $1.place;
+				int op2 = $3.place;
+
+				if (nTipo1 == ENTERO) {
+					op1 = nuevoTemporal(&ts, tipo);
+					gen(&tc, OP_ENTERO_A_REAL, $1.place, SIN_OPERANDO, op1);
+				}
+				if (nTipo2 == ENTERO) {
+					op2 = nuevoTemporal(&ts, tipo);
+					gen(&tc, OP_ENTERO_A_REAL, $3.place, SIN_OPERANDO, op2);
+				}
+
+				int T = nuevoTemporal(&ts, tipo);
+				$$.place = T;
+				$$.type = tipo;
+				gen(&tc, OP_RESTA_REAL, op1, op2, T);
 			}
 		}
 	| expresion producto_TK expresion {
+			$$.verdaderos.cantidad = 0;
+			$$.falsos.cantidad = 0;
+
 			Tipo tipo1 = $1.type;
 			Tipo tipo2 = $3.type;
-			Tipo tipo;
+			Tipo tipo = (Tipo){0};
 
 			NombreDeTipoT nTipo1 = tipo1.nombre;
 			NombreDeTipoT nTipo2 = tipo2.nombre;
@@ -431,40 +463,64 @@ expresion : expresion suma_TK expresion {
 			tipo.clase = TIPO_SIMPLE;
 			if ((nTipo1 == ENTERO) && (nTipo2 == ENTERO)) {
 				tipo.nombre = ENTERO;
-			} else {
-				tipo.nombre = REAL;
-			}
-
-			int T = nuevoTemporal(&ts, tipo);
-
-			$$.verdaderos.cantidad = 0;
-			$$.falsos.cantidad = 0;
-			$$.place = T;
-			$$.type = tipo;
-
-			if (tipo.nombre == ENTERO) {
+				int T = nuevoTemporal(&ts, tipo);
+				$$.place = T;
+				$$.type = tipo;
 				gen(&tc, OP_PRODUCTO_ENTERO, $1.place, $3.place, T);
 			} else {
-				gen(&tc, OP_PRODUCTO_REAL, $1.place, $3.place, T);
+				tipo.nombre = REAL;
+				int op1 = $1.place;
+				int op2 = $3.place;
+
+				if (nTipo1 == ENTERO) {
+					op1 = nuevoTemporal(&ts, tipo);
+					gen(&tc, OP_ENTERO_A_REAL, $1.place, SIN_OPERANDO, op1);
+				}
+				if (nTipo2 == ENTERO) {
+					op2 = nuevoTemporal(&ts, tipo);
+					gen(&tc, OP_ENTERO_A_REAL, $3.place, SIN_OPERANDO, op2);
+				}
+
+				int T = nuevoTemporal(&ts, tipo);
+				$$.place = T;
+				$$.type = tipo;
+				gen(&tc, OP_PRODUCTO_REAL, op1, op2, T);
 			}
 		}
 	| expresion division_TK expresion {
-			Tipo tipo;
+			$$.verdaderos.cantidad = 0;
+			$$.falsos.cantidad = 0;
+
+			Tipo tipo1 = $1.type;
+			Tipo tipo2 = $3.type;
+			Tipo tipo = (Tipo){0};
+
+			NombreDeTipoT nTipo1 = tipo1.nombre;
+			NombreDeTipoT nTipo2 = tipo2.nombre;
+
 			tipo.clase = TIPO_SIMPLE;
 			tipo.nombre = REAL;
 
-			int T = nuevoTemporal(&ts, tipo);
+			int op1 = $1.place;
+			int op2 = $3.place;
 
-			$$.verdaderos.cantidad = 0;
-			$$.falsos.cantidad = 0;
+			if (nTipo1 == ENTERO) {
+				op1 = nuevoTemporal(&ts, tipo);
+				gen(&tc, OP_ENTERO_A_REAL, $1.place, SIN_OPERANDO, op1);
+			}
+			if (nTipo2 == ENTERO) {
+				op2 = nuevoTemporal(&ts, tipo);
+				gen(&tc, OP_ENTERO_A_REAL, $3.place, SIN_OPERANDO, op2);
+			}
+
+			int T = nuevoTemporal(&ts, tipo);
 			$$.place = T;
 			$$.type = tipo;
-
-			gen(&tc, OP_DIVISION_REAL, $1.place, $3.place, T);
+			gen(&tc, OP_DIVISION_REAL, op1, op2, T);
 
 		}
 	| expresion mod_TK expresion {
-			Tipo tipo;
+			Tipo tipo = (Tipo){0};
 			tipo.clase = TIPO_SIMPLE;
 			tipo.nombre = ENTERO;
 
@@ -478,7 +534,7 @@ expresion : expresion suma_TK expresion {
 			gen(&tc, OP_MODULO_ENTERO, $1.place, $3.place, T);
 		}
 	| expresion div_TK expresion {
-			Tipo tipo;
+			Tipo tipo = (Tipo){0};
 			tipo.clase = TIPO_SIMPLE;
 			tipo.nombre = ENTERO;
 
@@ -524,6 +580,21 @@ expresion : expresion suma_TK expresion {
 			$$.type.clase = TIPO_SIMPLE;
 			$$.type.nombre = tipoDelValor;
 			$$.place = buscaSimbolo(&ts, nombreLiteral);
+
+			/*
+			if ($$.type.nombre == BOOLEANO) {
+				// Crea literal verdadero para comparar: if place = verdadero goto _
+				LiteralT literalTrue = nuevoLiteralBooleano(true);
+				char nTrue[32];
+				snprintf(nTrue, sizeof nTrue, "#literal%d", ts.numSimbolos);
+				char *pTrue = strdup(nTrue);
+				insertaConstante(&ts, pTrue, literalTrue);
+				int posTrue = buscaSimbolo(&ts, pTrue);
+
+				$$.verdaderos = makelist(gen(&tc, "if=", $$.place, posTrue, SIN_OPERANDO));
+				$$.falsos = makelist(gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO));
+			}
+			*/
 		}
 	| resta_TK expresion %prec UMINUS {
 			$$.verdaderos.cantidad = 0;
@@ -610,9 +681,25 @@ operando : identificador_TK {
 			$$.place = posIdentificador;
 			$$.type = ts.tabla[posIdentificador].tipo;
 			if (ts.tabla[posIdentificador].simb == CONSTANTE) {
-				$$.type = (Tipo){ .clase = TIPO_SIMPLE,
-					.nombre = ts.tabla[posIdentificador].valor.tipoDelValor };
+				$$.type.clase = TIPO_SIMPLE;
+				$$.type.nombre = ts.tabla[posIdentificador].valor.tipoDelValor;
 			}
+
+			/*
+			if ($$.type.nombre == BOOLEANO) {
+				// Crea literal verdadero para comparar: if place = verdadero goto _
+				LiteralT literalTrue = nuevoLiteralBooleano(true);
+				char nTrue[32];
+				snprintf(nTrue, sizeof nTrue, "#literal%d", ts.numSimbolos);
+				char *pTrue = strdup(nTrue);
+				insertaConstante(&ts, pTrue, literalTrue);
+				int posTrue = buscaSimbolo(&ts, pTrue);
+
+				$$.verdaderos = makelist(gen(&tc, "if=", $$.place, posTrue, SIN_OPERANDO));
+				$$.falsos = makelist(gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO));
+			}
+			*/
+
 		}
 	| operando punto_TK operando {
 			TradExpresiones traduccion = {0};
@@ -655,40 +742,56 @@ instruccion : continuar_TK {
 		}
 	;
 asignacion : operando asignacion_TK expresion {
-			int origen = $3.place;
-			if ($1.type.nombre == REAL && $3.type.nombre == ENTERO) {
-				origen = nuevoTemporal(&ts, $1.type);
-				gen(&tc, OP_ENTERO_A_REAL, $3.place, SIN_OPERANDO, origen);
+			// Para expresiones booleanas
+			if ($1.type.nombre == BOOLEANO && ($3.verdaderos.cantidad > 0 || $3.falsos.cantidad > 0)) {
+				LiteralT literalTrue = nuevoLiteralBooleano(true);
+            	LiteralT literalFalse = nuevoLiteralBooleano(false);
+
+				char nTrue[32], nFalse[32];
+				snprintf(nTrue, sizeof nTrue, "#literal%d", ts.numSimbolos);
+				char *pTrue = strdup(nTrue);
+				insertaConstante(&ts, pTrue, literalTrue);
+				int posTrue = buscaSimbolo(&ts, pTrue);
+
+				snprintf(nFalse, sizeof nFalse, "#literal%d", ts.numSimbolos);
+				char *pFalse = strdup(nFalse);
+				insertaConstante(&ts, pFalse, literalFalse);
+				int posFalse = buscaSimbolo(&ts, pFalse);
+
+				backpatch(&tc, $3.verdaderos.posiciones, $3.verdaderos.cantidad, tc.numCuadruplas);
+				gen(&tc, OP_COPIA, posTrue, SIN_OPERANDO, $1.place);
+				int saltoFin = gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO);
+
+				backpatch(&tc, $3.falsos.posiciones, $3.falsos.cantidad, tc.numCuadruplas);
+				gen(&tc, OP_COPIA, posFalse, SIN_OPERANDO, $1.place);
+
+				ListaSaltos fin = makelist(saltoFin);
+				backpatch(&tc, fin.posiciones, fin.cantidad, tc.numCuadruplas);
+
+			} else { // Para expresiones aritmeticas
+				int origen = $3.place;
+				if ($1.type.nombre == REAL && $3.type.nombre == ENTERO) {
+					origen = nuevoTemporal(&ts, $1.type);
+					gen(&tc, OP_ENTERO_A_REAL, $3.place, SIN_OPERANDO, origen);
+				}
+				gen(&tc, OP_COPIA, origen, SIN_OPERANDO, $1.place);
 			}
-			gen(&tc, OP_COPIA, origen, SIN_OPERANDO, $1.place);
 		}
 	;
-alternativa : si_TK expresion entonces_TK {
-			backpatch(&tc, $2.verdaderos.posiciones, $2.verdaderos.cantidad, tc.numCuadruplas);
-		}
-	instrucciones <saltos>{
-			// Guarda el salto que sale de esta opcion.
-			$$ = makelist(gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO));
-			backpatch(&tc, $2.falsos.posiciones, $2.falsos.cantidad, tc.numCuadruplas);
-		}
-	lista_opciones fsi_TK {
-			ListaSaltos fin = merge($6, $7);
+alternativa : si_TK expresion entonces_TK M instrucciones N M lista_opciones fsi_TK {
+			backpatch(&tc, $2.verdaderos.posiciones, $2.verdaderos.cantidad, $4);
+			backpatch(&tc, $2.falsos.posiciones, $2.falsos.cantidad, $7);
+			ListaSaltos fin = merge($6, $8);
 			backpatch(&tc, fin.posiciones, fin.cantidad, tc.numCuadruplas);
 		}
 	;
 lista_opciones : /*empty*/ {
 			$$.cantidad = 0;
 		}
-	| si_no_si_TK expresion entonces_TK {
-			backpatch(&tc, $2.verdaderos.posiciones, $2.verdaderos.cantidad, tc.numCuadruplas);
-		}
-	instrucciones <saltos>{
-			// Guarda el salto que sale de esta opcion.
-			$$ = makelist(gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO));
-			backpatch(&tc, $2.falsos.posiciones, $2.falsos.cantidad, tc.numCuadruplas);
-		}
-	lista_opciones {
-			$$ = merge($6, $7);
+	| si_no_si_TK expresion entonces_TK M instrucciones N M lista_opciones {
+			backpatch(&tc, $2.verdaderos.posiciones, $2.verdaderos.cantidad, $4);
+			backpatch(&tc, $2.falsos.posiciones, $2.falsos.cantidad, $7);
+			$$ = merge($6, $8);
 		}
 	;
 iteracion : it_cota_fija {
@@ -698,12 +801,8 @@ iteracion : it_cota_fija {
 
 		}
 	;
-it_cota_exp : mientras_TK M expresion hacer_TK M {
-			backpatch(&tc, $3.verdaderos.posiciones, $3.verdaderos.cantidad, $5);
-		}
-	instrucciones fmientras_TK {
-			gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, $2);
-			backpatch(&tc, $3.falsos.posiciones, $3.falsos.cantidad, tc.numCuadruplas);
+it_cota_exp : mientras_TK expresion hacer_TK instrucciones fmientras_TK {
+			
 		}
 	;
 it_cota_fija : para_TK identificador_TK asignacion_TK expresion hasta_TK expresion hacer_TK instrucciones fpara_TK {
@@ -774,13 +873,19 @@ int main(int argc, char **argv){
 		yyin = fopen(argv[0], "r");
 	else
 		yyin = stdin;
+
 	nuevaTablaDeSimbolos(&ts);
 	nuevaTablaDeCuadruplas(&tc);
-	yyparse();
+
+	int res = yyparse();
+	if (res != 0) {
+		return EXIT_FAILURE;
+	}
+
 	imprimeTablaDeSimbolos(ts);
 	escribeCodigoIntermedio(stdout, &tc, &ts);
-	return EXIT_SUCCESS;
 
+	return EXIT_SUCCESS;
 }
 
 void yyerror(char * s){

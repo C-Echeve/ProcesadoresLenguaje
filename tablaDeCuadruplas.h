@@ -47,17 +47,12 @@ typedef struct {
     int cantidad;
 } ListaSaltos;
 
-void nuevaTablaDeCuadruplas(TablaDeCuadruplas *tabla);
-
-
-int gen(TablaDeCuadruplas *tabla, char *operador,
-        int operando1, int operando2, int resultado);
-
-/* Las posiciones son indices de cuadruplas de salto pendientes. */
-void backpatch(TablaDeCuadruplas *tabla, const int posiciones[], int cantidad, int destino);
-ListaSaltos makelist(int posicion);
-ListaSaltos merge(ListaSaltos primera, ListaSaltos segunda);
-
-void escribeCodigoIntermedio(FILE *f, const TablaDeCuadruplas *tabla, const TablaDeSimbolos *simbolos);
+void nuevaTablaDeCuadruplas(TablaDeCuadruplas *);
+int gen(TablaDeCuadruplas *, char *, int, int, int);
+// Las posiciones son indices de cuadruplas de salto pendientes.
+void backpatch(TablaDeCuadruplas *, const int[], int, int);
+ListaSaltos makelist(int);
+ListaSaltos merge(ListaSaltos, ListaSaltos);
+void escribeCodigoIntermedio(FILE *, const TablaDeCuadruplas *, const TablaDeSimbolos *);
 
 #endif

@@ -68,7 +68,7 @@ division_DR \/
  // Comentarios
 comentario_DR \/\/.*
 texto_DR \/\*([^*]|\*+[^*/])*\*+\/
-delimitador_DR [ \t\n]
+delimitador_DR [ \t\n\r]
 comentario_especial_DR \{([^}]|\/\})*\}
 
  // Palabras reservadas
