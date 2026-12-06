@@ -132,9 +132,9 @@
 %left menor_igual_TK
 
  // 2.2.3 Operadores aritméticos
-%right UMINUS UPLUS
 %left suma_TK resta_TK
 %left producto_TK division_TK div_TK mod_TK
+%right UMINUS UPLUS
 
 
  //PARTE 2.3: Creamos el union necesario para valores de flex y traducciones de bison
@@ -151,6 +151,8 @@
  //PARTE 2.4: Asignacion de traducciones a las variables
 
 %type <lista_id> lista_id
+%type <lista_id> lista_d_var
+%type <lista_id> cabecera_alg decl_ent_sal decl_sal
 %type <tipo> d_tipo
 %type <expresion> expresion
 %type <expresion> operando
@@ -158,11 +160,14 @@
 %%
 
 desc_algoritmo : algoritmo_TK identificador_TK composicion_secuencial_TK cabecera_alg bloque_alg falgoritmo_TK punto_TK {
-
+			for (int i = 0; i < $4.numIds; i++) {
+				int pos = buscaSimbolo(&ts, $4.ids[i]);
+				gen(&tc, OP_OUTPUT, pos, SIN_OPERANDO, SIN_OPERANDO);
+			}
 		}
 	;
 cabecera_alg : decl_globales decl_a_f decl_ent_sal comentario_TK {
-
+			$$ = $3;
 		}
 	;
 bloque_alg : bloque comentario_TK {
@@ -275,43 +280,79 @@ lista_d_cte : /*empty*/ {
 		}
 	;
 lista_d_var : /*empty*/ {
-
+			$$.numIds = 0;
 		}
 	| lista_id definicion_tipo_var_TK d_tipo composicion_secuencial_TK lista_d_var {
-			// Asignar $3 (tipo) a todos los identificadores de $1 e incluirlos en la tabla de simbolos
+			$$ = $5;
 			for (int i = 0; i < $1.numIds; i++) {
-				insertaVariable(&ts, $1.ids[i], $3);
+				int pos = 0;
+				while (pos < ts.numSimbolos && strcmp(ts.tabla[pos].nombre, $1.ids[i]) != 0) {
+					pos++;
+				}
+
+				if (pos == ts.numSimbolos) {
+					insertaVariable(&ts, $1.ids[i], $3);
+				}
+
+				int j = 0;
+				while (j < $$.numIds && $$.ids[j] != ts.tabla[pos].nombre) {
+					j++;
+				}
+				if (j == $$.numIds) {
+					$$.ids[$$.numIds++] = ts.tabla[pos].nombre;
+				}
+			}
+
+			// La parte derecha se reduce primero. Se antepone la declaracion actual.
+			for (int i = $1.numIds - 1; i >= 0; i--) {
+				int j = 0;
+				while (strcmp($$.ids[j], $1.ids[i]) != 0) {
+					j++;
+				}
+				char *nombre = $$.ids[j];
+				for (int k = j; k > 0; k--) {
+					$$.ids[k] = $$.ids[k - 1];
+				}
+				$$.ids[0] = nombre;
 			}
 		}
 	;
 lista_id : identificador_TK separador_TK lista_id {
-			// Insertar identificador en TS
 			$$ = $3;
 			insertarLista(&$$, $1);
+			if ($$.numIds > $3.numIds) {
+				char *nombre = $$.ids[$3.numIds];
+				for (int i = $3.numIds; i > 0; i--) {
+					$$.ids[i] = $$.ids[i - 1];
+				}
+				$$.ids[0] = nombre;
+			}
 		}
 	| identificador_TK {
-			// Insertar identificador en TS
 			$$.numIds = 0;
 			insertarLista(&$$, $1);
 		}
 	;
 
 decl_ent_sal : decl_ent {
-
+			$$.numIds = 0;
 		}
 	| decl_ent decl_sal {
-
+			$$ = $2;
 		}
 	| decl_sal {
-
+			$$ = $1;
 		}
 	;
 decl_ent : ent_TK lista_d_var {
-			// inputVariable(&ts, $_);
+			for (int i = 0; i < $2.numIds; i++) {
+				int pos = buscaSimbolo(&ts, $2.ids[i]);
+				gen(&tc, OP_INPUT, SIN_OPERANDO, SIN_OPERANDO, pos);
+			}
 		}
 	;
 decl_sal : sal_TK lista_d_var {
-			// inputVariable(&ts, $_);
+			$$ = $2;
 		}
 	;
 
@@ -330,7 +371,7 @@ expresion : expresion suma_TK expresion {
 				tipo.nombre = REAL;
 			}
 
-			T = nuevoTemporal(&ts, tipo);
+			int T = nuevoTemporal(&ts, tipo);
 
 			$$.place = T;
 			$$.type = tipo;
@@ -356,7 +397,7 @@ expresion : expresion suma_TK expresion {
 				tipo.nombre = REAL;
 			}
 
-			T = nuevoTemporal(&ts, tipo);
+			int T = nuevoTemporal(&ts, tipo);
 
 			$$.place = T;
 			$$.type = tipo;
@@ -382,7 +423,7 @@ expresion : expresion suma_TK expresion {
 				tipo.nombre = REAL;
 			}
 
-			T = nuevoTemporal(&ts, tipo);
+			int T = nuevoTemporal(&ts, tipo);
 
 			$$.place = T;
 			$$.type = tipo;
@@ -398,7 +439,7 @@ expresion : expresion suma_TK expresion {
 			tipo.clase = TIPO_SIMPLE;
 			tipo.nombre = REAL;
 
-			T = nuevoTemporal(&ts, tipo);
+			int T = nuevoTemporal(&ts, tipo);
 
 			$$.place = T;
 			$$.type = tipo;
@@ -411,7 +452,7 @@ expresion : expresion suma_TK expresion {
 			tipo.clase = TIPO_SIMPLE;
 			tipo.nombre = ENTERO;
 
-			T = nuevoTemporal(&ts, tipo);
+			int T = nuevoTemporal(&ts, tipo);
 
 			$$.place = T;
 			$$.type = tipo;
@@ -423,7 +464,7 @@ expresion : expresion suma_TK expresion {
 			tipo.clase = TIPO_SIMPLE;
 			tipo.nombre = ENTERO;
 
-			T = nuevoTemporal(&ts, tipo);
+			int T = nuevoTemporal(&ts, tipo);
 
 			$$.place = T;
 			$$.type = tipo;
@@ -437,80 +478,92 @@ expresion : expresion suma_TK expresion {
 			$$ = $1;
 		}
 	| literal_TK {
+			LiteralT literal = $1;
 			NombreDeTipoT tipoDelValor = literal.tipoDelValor;
 			LiteralT nuevoLiteral;
 
 			if (tipoDelValor == BOOLEANO) {
 				nuevoLiteral = nuevoLiteralBooleano(literal.valor.valorBooleano);
 			} else if (tipoDelValor == CADENA) {
-				nuevoLiteral = nuevoLiteralCadena(literal.valor);
+				nuevoLiteral = nuevoLiteralCadena(literal.valor.valorCadena);
 			} else if (tipoDelValor == CARACTER) {
-				nuevoLiteral = nuevoLiteralCaracter(literal.valor);
+				nuevoLiteral = nuevoLiteralCaracter(literal.valor.valorCaracter);
 			} else if (tipoDelValor == ENTERO) {
-				nuevoLiteral = nuevoLiteralEntero(literal.valor);
+				nuevoLiteral = nuevoLiteralEntero(literal.valor.valorEntero);
 			} else {
-				nuevoLiteral = nuevoLiteralReal(literal.valor);
+				nuevoLiteral = nuevoLiteralReal(literal.valor.valorReal);
 			}
-			
-			char * nombreLiteral = "literal";
 
-			insertaConstante(&ts, nombreLiteral, newLiteral);
+			char nombre[32];
+			snprintf(nombre, sizeof nombre, "#literal%d", ts.numSimbolos);
+			char *nombreLiteral = strdup(nombre);
+			insertaConstante(&ts, nombreLiteral, nuevoLiteral);
 
 			$$.type.clase = TIPO_SIMPLE;
-			$$.type.nombre = literal.tipoDelValor;
-
-			int posIdentificador = buscaSimbolo(&ts, nombreLiteral);
-			$$.place = posLiteral;
-
+			$$.type.nombre = tipoDelValor;
+			$$.place = buscaSimbolo(&ts, nombreLiteral);
 		}
 	| resta_TK expresion %prec UMINUS {
-			Tipo tipo;
-			tipo.clase = TIPO_SIMPLE;
-			tipo.nombre = $2.tipo.nombre;
-
-			T = nuevoTemporal(&ts, tipo);
-
-			$$.place = T;
-			$$.type = tipo;
-
-			if (tipo.nombre == ENTERO) {
-				gen(&tc, OP_NEGACION_ENTERA, $1.place, $3.place, T);
-			} else {
-				gen(&tc, OP_NEGACION_REAL, $1.place, $3.place, T);
+			$$.type = $2.type;
+			$$.place = nuevoTemporal(&ts, $$.type);
+			char *op = OP_NEGACION_ENTERA;
+			if ($$.type.nombre == REAL) {
+				op = OP_NEGACION_REAL;
 			}
+			gen(&tc, op, $2.place, SIN_OPERANDO, $$.place);
 		}
 	| suma_TK expresion %prec UPLUS {
 			$$ = $2;
 		}
- 	| expresion y_TK expresion {
-
+	| expresion y_TK expresion {
+			TradExpresiones traduccion = {0};
+			traduccion.place = -1;
+			$$ = traduccion;
 		}
 	| expresion o_TK expresion {
-
+			TradExpresiones traduccion = {0};
+			traduccion.place = -1;
+			$$ = traduccion;
 		}
 	| no_TK expresion {
-
+			TradExpresiones traduccion = {0};
+			traduccion.place = -1;
+			$$ = traduccion;
 		}
 	| expresion menor_estricto_TK expresion {
-
+			TradExpresiones traduccion = {0};
+			traduccion.place = -1;
+			$$ = traduccion;
 		}
 	| expresion mayor_estricto_TK expresion {
-
+			TradExpresiones traduccion = {0};
+			traduccion.place = -1;
+			$$ = traduccion;
 		}
 	| expresion igual_TK expresion {
-
+			TradExpresiones traduccion = {0};
+			traduccion.place = -1;
+			$$ = traduccion;
 		}
 	| expresion distinto_TK expresion {
-
+			TradExpresiones traduccion = {0};
+			traduccion.place = -1;
+			$$ = traduccion;
 		}
 	| expresion mayor_igual_TK expresion {
-
+			TradExpresiones traduccion = {0};
+			traduccion.place = -1;
+			$$ = traduccion;
 		}
 	| expresion menor_igual_TK expresion {
-
+			TradExpresiones traduccion = {0};
+			traduccion.place = -1;
+			$$ = traduccion;
 		}
 	| funcion_ll {
-
+			TradExpresiones traduccion = {0};
+			traduccion.place = -1;
+			$$ = traduccion;
 		}
 	;
 
@@ -518,15 +571,25 @@ operando : identificador_TK {
 			int posIdentificador = buscaSimbolo(&ts, $1);
 			$$.place = posIdentificador;
 			$$.type = ts.tabla[posIdentificador].tipo;
+			if (ts.tabla[posIdentificador].simb == CONSTANTE) {
+				$$.type = (Tipo){ .clase = TIPO_SIMPLE,
+					.nombre = ts.tabla[posIdentificador].valor.tipoDelValor };
+			}
 		}
 	| operando punto_TK operando {
-
+			TradExpresiones traduccion = {0};
+			traduccion.place = -1;
+			$$ = traduccion;
 		}
 	| operando inicio_array_TK expresion fin_array_TK {
-
+			TradExpresiones traduccion = {0};
+			traduccion.place = -1;
+			$$ = traduccion;
 		}
 	| operando ref_TK {
-
+			TradExpresiones traduccion = {0};
+			traduccion.place = -1;
+			$$ = traduccion;
 		}
 	;
 
@@ -554,7 +617,12 @@ instruccion : continuar_TK {
 		}
 	;
 asignacion : operando asignacion_TK expresion {
-
+			int origen = $3.place;
+			if ($1.type.nombre == REAL && $3.type.nombre == ENTERO) {
+				origen = nuevoTemporal(&ts, $1.type);
+				gen(&tc, OP_ENTERO_A_REAL, $3.place, SIN_OPERANDO, origen);
+			}
+			gen(&tc, OP_COPIA, origen, SIN_OPERANDO, $1.place);
 		}
 	;
 alternativa : si_TK expresion entonces_TK instrucciones lista_opciones fsi_TK {
@@ -651,6 +719,8 @@ int main(int argc, char **argv){
 	nuevaTablaDeCuadruplas(&tc);
 	yyparse();
 	imprimeTablaDeSimbolos(ts);
+	escribeCodigoIntermedio(stdout, &tc, &ts);
+	return EXIT_SUCCESS;
 
 }
 

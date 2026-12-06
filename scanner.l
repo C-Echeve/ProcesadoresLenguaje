@@ -16,6 +16,7 @@
 	#include "literal.h" //Para poder usar el tipo literal
 	#include "tipo.h"
 	#include "listaDeIdentificadores.h"
+	#include "tradExpresiones.h"
 	#include "parser.tab.h"
 	
 	void errorEnScanner(char*, char*); //prototipo necesario para compilar

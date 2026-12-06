@@ -67,16 +67,19 @@ int contadorTemporales = 0;
 int nuevoTemporal(TablaDeSimbolos *pts, Tipo tipo) {
     char nombre[30];
     contadorTemporales += 1;
-    sprintf(nombre, "T%d", contadorTemporales);
+    snprintf(nombre, sizeof nombre, "#T%d", contadorTemporales);
     char *nombreTemporal = strdup(nombre);
-
-    if (!insertaVariable(pts, nombreTemporal, tipo)) {
-        contadorTemporales -= 1;
+    if (nombreTemporal == NULL) {
         return -1;
     }
 
-    int index = buscaSimbolo(pts, nombreTemporal);
-    pts->tabla[index]->simb = TEMPORAL;
+    if (!insertaVariable(pts, nombreTemporal, tipo)) {
+        free(nombreTemporal);
+        return -1;
+    }
+
+    int index = pts->numSimbolos - 1;
+    pts->tabla[index].simb = TEMPORAL;
     return index;
 }
 
@@ -95,12 +98,11 @@ int buscaSimbolo(TablaDeSimbolos *pts, char *pnombre) {
 }
 
 void modificaTipo(TablaDeSimbolos *pts, int posicion, Tipo newTipo) {
-    int i = 0;
     if ((posicion < 0) || (posicion >= pts->numSimbolos)) {
         printf("Posicion del simbolo a modificar incorrecta %d\n", posicion);
-        return -1;
+        return;
     }
-    pts->tabla[posicion]->tipo = newTipo;
+    pts->tabla[posicion].tipo = newTipo;
 }
 
 void imprimeTablaDeSimbolos(TablaDeSimbolos ts){
@@ -109,7 +111,7 @@ void imprimeTablaDeSimbolos(TablaDeSimbolos ts){
     }
     else {
         printf("El contenido de la tabla de simbolos es:\n");
-        printf("Nombre\t\tTipoSimbolo\t\tTipo\t\tValor\n");
+        printf("%-15s %-15s %-15s %s\n", "Nombre", "TipoSimbolo", "Tipo", "Valor");
         int i = 0;
         while (i < ts.numSimbolos){
             int enumNombreSimbolo = ts.tabla[i].simb;
@@ -130,7 +132,13 @@ void imprimeTablaDeSimbolos(TablaDeSimbolos ts){
                 } 
             }
 
-            printf("%s\t\t%s\t\t%s\t\t", ts.tabla[i].nombre, nombreSimbolo, nombreTipo);
+            const char *nombre = ts.tabla[i].nombre;
+            char nombreTemporal[32];
+            if (enumNombreSimbolo == TEMPORAL && strncmp(nombre, "#T", 2) == 0) {
+                snprintf(nombreTemporal, sizeof nombreTemporal, "t%s", nombre + 2);
+                nombre = nombreTemporal;
+            }
+            printf("%-15s %-15s %-15s ", nombre, nombreSimbolo, nombreTipo);
 
             if (enumNombreSimbolo == CONSTANTE) {
                 escribeLiteral(ts.tabla[i].valor);

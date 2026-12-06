@@ -45,23 +45,22 @@ LiteralT nuevoLiteralReal(float valor){
 void escribeLiteral(LiteralT l){
     switch (l.tipoDelValor) {
         case BOOLEANO: 
-            printf("Booleano\t");
             if (l.valor.valorBooleano == VERDADERO)
-                printf("Verdadero\n");
+                printf("Verdadero");
             else
-                printf("Falso\n");
+                printf("Falso");
             break;
         case CADENA: 
-            printf("Cadena\t\t%s\n",l.valor.valorCadena);
+            printf("%s",l.valor.valorCadena);
             break;
         case CARACTER: 
-            printf("Caracter\t%c\n",l.valor.valorCaracter);
+            printf("%c",l.valor.valorCaracter);
             break; 
         case ENTERO: 
-            printf("Entero\t\t%d\n",l.valor.valorEntero);
+            printf("%d",l.valor.valorEntero);
             break;
         case REAL: 
-            printf("Real\t\t%lf\n",l.valor.valorReal);
+            printf("%lf",l.valor.valorReal);
             break;
     }
 }

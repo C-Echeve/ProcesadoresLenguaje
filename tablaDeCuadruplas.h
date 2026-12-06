@@ -1,10 +1,15 @@
 #ifndef TABLA_DE_CUADRUPLAS_H
 #define TABLA_DE_CUADRUPLAS_H
 
+#include <stdio.h>
+#include "tablaDeSimbolos.h"
+
 #define MAX_CUADRUPLAS 100
 #define SIN_OPERANDO (-1)
 
 #define OP_COPIA ":="
+#define OP_INPUT "input"
+#define OP_OUTPUT "output"
 
 #define OP_SUMA_ENTERA "+int"
 #define OP_SUMA_REAL "+real"
@@ -42,5 +47,7 @@ void nuevaTablaDeCuadruplas(TablaDeCuadruplas *tabla);
 
 int gen(TablaDeCuadruplas *tabla, char *operador,
         int operando1, int operando2, int resultado);
+
+void escribeCodigoIntermedio(FILE *f, const TablaDeCuadruplas *tabla, const TablaDeSimbolos *simbolos);
 
 #endif
