@@ -883,7 +883,7 @@ int main(int argc, char **argv){
 	}
 
 	imprimeTablaDeSimbolos(ts);
-	escribeCodigoIntermedio(stdout, &tc, &ts);
+	muestraCodigoTresDirecciones(&tc, &ts);
 
 	return EXIT_SUCCESS;
 }

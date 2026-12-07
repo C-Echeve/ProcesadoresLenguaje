@@ -88,7 +88,7 @@ static const char *textoOperador(const char *op) {
     return op;
 }
 
-static void escribeCuadrupla(FILE *f, int n, Cuadrupla c, const TablaDeSimbolos *simbolos) {
+static void muestraOperacion(int n, Cuadrupla c, const TablaDeSimbolos *simbolos) {
     const char *op = c.operador;
     char textoA[32], textoB[32], textoResultado[32];
     const char *a = textoOperando(c.operando1, simbolos, textoA, sizeof textoA);
@@ -96,37 +96,42 @@ static void escribeCuadrupla(FILE *f, int n, Cuadrupla c, const TablaDeSimbolos 
     const char *resultado = textoOperando(c.resultado, simbolos,
         textoResultado, sizeof textoResultado);
 
-    fprintf(f, "%d ", n);
-    if (strcmp(op, OP_COPIA) == 0) {
-        fprintf(f, "%s := %s\n", resultado, a);
-    } else if (strcmp(op, "goto") == 0 || strncmp(op, "if", 2) == 0) {
+    printf("%d ", n);
+    if (strcmp(op, "goto") == 0 || strncmp(op, "if", 2) == 0) {
         if (strcmp(op, "goto") == 0) {
-            fprintf(f, "goto");
+            printf("goto");
         } else {
-            fprintf(f, "if %s %s %s goto", a, op + 2, b);
+            printf("if %s %s %s goto", a, op + 2, b);
         }
         if (c.resultado != SIN_OPERANDO) {
-            fprintf(f, " %d", c.resultado + 1);
+            printf(" %d", c.resultado + 1);
         }
-        fputc('\n', f);
-    } else if (strcmp(op, "=[]") == 0) {
-        fprintf(f, "%s := %s[%s]\n", resultado, a, b);
+        putchar('\n');
+    } else if (strcmp(op, OP_INPUT) == 0 || strcmp(op, OP_OUTPUT) == 0) {
+        const char *variable = a;
+        if (strcmp(op, OP_INPUT) == 0) {
+            variable = resultado;
+        }
+        printf("%s %s\n", op, variable);
     } else if (strcmp(op, "[]=") == 0) {
-        fprintf(f, "%s[%s] := %s\n", resultado, b, a);
-    } else if (strcmp(op, OP_INPUT) == 0) {
-        fprintf(f, "input %s\n", resultado);
-    } else if (strcmp(op, OP_OUTPUT) == 0) {
-        fprintf(f, "output %s\n", a);
-    } else if (c.operando2 == SIN_OPERANDO) {
-        fprintf(f, "%s := %s %s\n", resultado, textoOperador(op), a);
+        printf("%s[%s] := %s\n", resultado, b, a);
     } else {
-        fprintf(f, "%s := %s %s %s\n", resultado, a, textoOperador(op), b);
+        printf("%s := ", resultado);
+        if (strcmp(op, OP_COPIA) == 0) {
+            printf("%s\n", a);
+        } else if (strcmp(op, "=[]") == 0) {
+            printf("%s[%s]\n", a, b);
+        } else if (c.operando2 == SIN_OPERANDO) {
+            printf("%s %s\n", textoOperador(op), a);
+        } else {
+            printf("%s %s %s\n", a, textoOperador(op), b);
+        }
     }
 }
 
-void escribeCodigoIntermedio(FILE *f, const TablaDeCuadruplas *tabla, const TablaDeSimbolos *simbolos) {
-    fprintf(f, "\nCodigo de tres direcciones:\n");
+void muestraCodigoTresDirecciones(const TablaDeCuadruplas *tabla, const TablaDeSimbolos *simbolos) {
+    printf("\nCodigo de tres direcciones:\n");
     for (int i = 0; i < tabla->numCuadruplas; i++) {
-        escribeCuadrupla(f, i + 1, tabla->tabla[i], simbolos);
+        muestraOperacion(i + 1, tabla->tabla[i], simbolos);
     }
 }

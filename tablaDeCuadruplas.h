@@ -1,7 +1,6 @@
 #ifndef TABLA_DE_CUADRUPLAS_H
 #define TABLA_DE_CUADRUPLAS_H
 
-#include <stdio.h>
 #include "tablaDeSimbolos.h"
 
 #define MAX_CUADRUPLAS 100
@@ -53,6 +52,6 @@ int gen(TablaDeCuadruplas *, char *, int, int, int);
 void backpatch(TablaDeCuadruplas *, const int[], int, int);
 ListaSaltos makelist(int);
 ListaSaltos merge(ListaSaltos, ListaSaltos);
-void escribeCodigoIntermedio(FILE *, const TablaDeCuadruplas *, const TablaDeSimbolos *);
+void muestraCodigoTresDirecciones(const TablaDeCuadruplas *, const TablaDeSimbolos *);
 
 #endif
