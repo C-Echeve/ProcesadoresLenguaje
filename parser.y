@@ -159,11 +159,12 @@
 %type <expresion> operando
 %type <entero> M
 %type <saltos> N
-%type <saltos> lista_opciones
+%type <saltos> bloque_alg bloque instrucciones instruccion asignacion alternativa lista_opciones iteracion it_cota_exp it_cota_fija
 
 %%
 
 desc_algoritmo : algoritmo_TK identificador_TK composicion_secuencial_TK cabecera_alg bloque_alg falgoritmo_TK punto_TK {
+			backpatch(&tc, $5.posiciones, $5.cantidad, tc.numCuadruplas);
 			for (int i = 0; i < $4.numIds; i++) {
 				int pos = buscaSimbolo(&ts, $4.ids[i]);
 				gen(&tc, OP_OUTPUT, pos, SIN_OPERANDO, SIN_OPERANDO);
@@ -175,7 +176,7 @@ cabecera_alg : decl_globales decl_a_f decl_ent_sal comentario_TK {
 		}
 	;
 bloque_alg : bloque comentario_TK {
-
+			$$ = $1;
 		}
 	;
 decl_globales : /*empty*/ {}
@@ -195,7 +196,7 @@ decl_a_f : /*empty*/ {}
 		}
 	;
 bloque : declaraciones instrucciones {
-
+			$$ = $2;
 		}
 	;
 declaraciones : /*empty*/ {}
@@ -718,34 +719,35 @@ operando : identificador_TK {
 		}
 	;
 
-instrucciones : instruccion composicion_secuencial_TK instrucciones {
-
+instrucciones : instruccion composicion_secuencial_TK M instrucciones {
+			backpatch(&tc, $1.posiciones, $1.cantidad, $3);
+			$$ = $4;
 		}
 	| instruccion {
-
+			$$ = $1;
 		}
 	;
 instruccion : continuar_TK {
-
+			$$ = makelist(-1);
 		}
 	| asignacion {
-
+			$$ = $1;
 		}
 	| alternativa {
-
+			$$ = $1;
 		}
 	| iteracion {
-
+			$$ = $1;
 		}
 	| accion_ll {
-
+			$$ = makelist(-1);
 		}
 	;
 asignacion : operando asignacion_TK expresion {
 			// Para expresiones booleanas
 			if ($1.type.nombre == BOOLEANO && ($3.verdaderos.cantidad > 0 || $3.falsos.cantidad > 0)) {
-				LiteralT literalTrue = nuevoLiteralBooleano(true);
-            	LiteralT literalFalse = nuevoLiteralBooleano(false);
+				LiteralT literalTrue = nuevoLiteralBooleano(VERDADERO);
+            	LiteralT literalFalse = nuevoLiteralBooleano(FALSO);
 
 				char nTrue[32], nFalse[32];
 				snprintf(nTrue, sizeof nTrue, "#literal%d", ts.numSimbolos);
@@ -765,10 +767,10 @@ asignacion : operando asignacion_TK expresion {
 				backpatch(&tc, $3.falsos.posiciones, $3.falsos.cantidad, tc.numCuadruplas);
 				gen(&tc, OP_COPIA, posFalse, SIN_OPERANDO, $1.place);
 
-				ListaSaltos fin = makelist(saltoFin);
-				backpatch(&tc, fin.posiciones, fin.cantidad, tc.numCuadruplas);
+				$$ = makelist(saltoFin);
 
 			} else { // Para expresiones aritmeticas
+				$$ = makelist(-1);
 				int origen = $3.place;
 				if ($1.type.nombre == REAL && $3.type.nombre == ENTERO) {
 					origen = nuevoTemporal(&ts, $1.type);
@@ -781,8 +783,7 @@ asignacion : operando asignacion_TK expresion {
 alternativa : si_TK expresion entonces_TK M instrucciones N M lista_opciones fsi_TK {
 			backpatch(&tc, $2.verdaderos.posiciones, $2.verdaderos.cantidad, $4);
 			backpatch(&tc, $2.falsos.posiciones, $2.falsos.cantidad, $7);
-			ListaSaltos fin = merge($6, $8);
-			backpatch(&tc, fin.posiciones, fin.cantidad, tc.numCuadruplas);
+			$$ = merge(merge($5, $6), $8);
 		}
 	;
 lista_opciones : /*empty*/ {
@@ -791,18 +792,24 @@ lista_opciones : /*empty*/ {
 	| si_no_si_TK expresion entonces_TK M instrucciones N M lista_opciones {
 			backpatch(&tc, $2.verdaderos.posiciones, $2.verdaderos.cantidad, $4);
 			backpatch(&tc, $2.falsos.posiciones, $2.falsos.cantidad, $7);
-			$$ = merge($6, $8);
+			$$ = merge(merge($5, $6), $8);
 		}
 	;
 iteracion : it_cota_fija {
-
+			$$ = $1;
 		}
 	| it_cota_exp {
-
+			$$ = $1;
 		}
 	;
-it_cota_exp : mientras_TK expresion hacer_TK instrucciones fmientras_TK {
-			
+it_cota_exp : mientras_TK M expresion hacer_TK M instrucciones fmientras_TK {
+			backpatch(&tc, $3.verdaderos.posiciones, $3.verdaderos.cantidad, $5);
+			if (($6.cantidad != 0) && ($6.cantidad != 0)) {
+				backpatch(&tc, $6.posiciones, $6.cantidad, $2);
+			} else {
+				gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, $2);
+			}
+			$$ = $3.falsos;
 		}
 	;
 it_cota_fija : para_TK identificador_TK asignacion_TK expresion hasta_TK expresion hacer_TK instrucciones fpara_TK {
