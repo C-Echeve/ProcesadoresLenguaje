@@ -762,12 +762,10 @@ asignacion : operando asignacion_TK expresion {
 
 				backpatch(&tc, $3.verdaderos.posiciones, $3.verdaderos.cantidad, tc.numCuadruplas);
 				gen(&tc, OP_COPIA, posTrue, SIN_OPERANDO, $1.place);
-				int saltoFin = gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO);
+				gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, tc.numCuadruplas + 2);
 
 				backpatch(&tc, $3.falsos.posiciones, $3.falsos.cantidad, tc.numCuadruplas);
 				gen(&tc, OP_COPIA, posFalse, SIN_OPERANDO, $1.place);
-
-				$$ = makelist(saltoFin);
 
 			} else { // Para expresiones aritmeticas
 				$$ = makelist(-1);
