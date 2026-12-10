@@ -886,9 +886,6 @@ l_ll : expresion separador_TK l_ll {
  //PARTE 3:  CODIGO ADICIONAL
 
 int main(int argc, char **argv){
-	#if defined YYDEBUG
-	yydebug=1;
-	#endif
 	++argv, --argc;
 	if (argc > 0)
 		yyin = fopen(argv[0], "r");
