@@ -808,7 +808,26 @@ it_cota_exp : mientras_TK M expresion hacer_TK M instrucciones fmientras_TK {
 			$$ = $3.falsos;
 		}
 	;
-it_cota_fija : para_TK identificador_TK asignacion_TK expresion hasta_TK expresion hacer_TK M instrucciones fpara_TK {
+it_cota_fija : para_TK identificador_TK asignacion_TK expresion hasta_TK expresion N hacer_TK M instrucciones fpara_TK {
+			int contador = buscaSimbolo(&ts, $2);
+			int cota = nuevoTemporal(&ts, $6.type);
+			char nombre[32];
+			snprintf(nombre, sizeof nombre, "#literal%d", ts.numSimbolos);
+			char *nombreUno = strdup(nombre);
+			int uno = ts.numSimbolos;
+			insertaConstante(&ts, nombreUno, nuevoLiteralEntero(1));
+
+			backpatch(&tc, $10.posiciones, $10.cantidad, tc.numCuadruplas);
+			gen(&tc, OP_SUMA_ENTERA, contador, uno, contador);
+			ListaSaltos vuelta = makelist(gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO));
+
+			backpatch(&tc, $7.posiciones, $7.cantidad, tc.numCuadruplas);
+			gen(&tc, OP_COPIA, $6.place, SIN_OPERANDO, cota);
+			gen(&tc, OP_COPIA, $4.place, SIN_OPERANDO, contador);
+
+			backpatch(&tc, vuelta.posiciones, vuelta.cantidad, tc.numCuadruplas);
+			$$ = makelist(gen(&tc, "if>", contador, cota, SIN_OPERANDO));
+			gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, $9);
 		}
 	;
 
