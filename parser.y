@@ -159,7 +159,7 @@
 %type <expresion> operando
 %type <entero> M
 %type <saltos> N
-%type <saltos> bloque_alg bloque instrucciones instruccion asignacion alternativa lista_opciones iteracion it_cota_exp it_cota_fija
+%type <saltos> bloque_alg bloque instrucciones instruccion alternativa lista_opciones iteracion it_cota_exp it_cota_fija
 
 %%
 
@@ -553,6 +553,18 @@ expresion : expresion suma_TK expresion {
 		}
 	| operando {
 			$$ = $1;
+			// Si operando era booleano
+			if (($$.type.nombre == BOOLEANO) && ($$.place >= 0) && ($$.verdaderos.cantidad == 0) && ($$.falsos.cantidad == 0)) {
+				LiteralT literalTrue = nuevoLiteralBooleano(VERDADERO);
+				char nTrue[32];
+				snprintf(nTrue, sizeof nTrue, "#literal%d", ts.numSimbolos);
+				char *pTrue = strdup(nTrue);
+				insertaConstante(&ts, pTrue, literalTrue);
+				int posTrue = buscaSimbolo(&ts, pTrue);
+
+				$$.verdaderos = makelist(gen(&tc, "if=", $$.place, posTrue, SIN_OPERANDO));
+				$$.falsos = makelist(gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO));
+			}
 		}
 	| literal_TK {
 			LiteralT literal = $1;
@@ -582,7 +594,6 @@ expresion : expresion suma_TK expresion {
 			$$.type.nombre = tipoDelValor;
 			$$.place = buscaSimbolo(&ts, nombreLiteral);
 
-			/*
 			if ($$.type.nombre == BOOLEANO) {
 				// Crea literal verdadero para comparar: if place = verdadero goto _
 				LiteralT literalTrue = nuevoLiteralBooleano(true);
@@ -595,7 +606,6 @@ expresion : expresion suma_TK expresion {
 				$$.verdaderos = makelist(gen(&tc, "if=", $$.place, posTrue, SIN_OPERANDO));
 				$$.falsos = makelist(gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO));
 			}
-			*/
 		}
 	| resta_TK expresion %prec UMINUS {
 			$$.verdaderos.cantidad = 0;
@@ -679,28 +689,17 @@ operando : identificador_TK {
 			int posIdentificador = buscaSimbolo(&ts, $1);
 			$$.verdaderos.cantidad = 0;
 			$$.falsos.cantidad = 0;
-			$$.place = posIdentificador;
-			$$.type = ts.tabla[posIdentificador].tipo;
-			if (ts.tabla[posIdentificador].simb == CONSTANTE) {
-				$$.type.clase = TIPO_SIMPLE;
-				$$.type.nombre = ts.tabla[posIdentificador].valor.tipoDelValor;
+			if (posIdentificador < 0) {
+				$$.place = -1;
+				$$.type = (Tipo){0};
+			} else {
+				$$.place = posIdentificador;
+				$$.type = ts.tabla[posIdentificador].tipo;
+				if (ts.tabla[posIdentificador].simb == CONSTANTE) {
+					$$.type.clase = TIPO_SIMPLE;
+					$$.type.nombre = ts.tabla[posIdentificador].valor.tipoDelValor;
+				}
 			}
-
-			/*
-			if ($$.type.nombre == BOOLEANO) {
-				// Crea literal verdadero para comparar: if place = verdadero goto _
-				LiteralT literalTrue = nuevoLiteralBooleano(true);
-				char nTrue[32];
-				snprintf(nTrue, sizeof nTrue, "#literal%d", ts.numSimbolos);
-				char *pTrue = strdup(nTrue);
-				insertaConstante(&ts, pTrue, literalTrue);
-				int posTrue = buscaSimbolo(&ts, pTrue);
-
-				$$.verdaderos = makelist(gen(&tc, "if=", $$.place, posTrue, SIN_OPERANDO));
-				$$.falsos = makelist(gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO));
-			}
-			*/
-
 		}
 	| operando punto_TK operando {
 			TradExpresiones traduccion = {0};
@@ -731,7 +730,7 @@ instruccion : continuar_TK {
 			$$ = makelist(-1);
 		}
 	| asignacion {
-			$$ = $1;
+			$$.cantidad = 0;
 		}
 	| alternativa {
 			$$ = $1;
@@ -768,7 +767,6 @@ asignacion : operando asignacion_TK expresion {
 				gen(&tc, OP_COPIA, posFalse, SIN_OPERANDO, $1.place);
 
 			} else { // Para expresiones aritmeticas
-				$$ = makelist(-1);
 				int origen = $3.place;
 				if ($1.type.nombre == REAL && $3.type.nombre == ENTERO) {
 					origen = nuevoTemporal(&ts, $1.type);
@@ -802,7 +800,7 @@ iteracion : it_cota_fija {
 	;
 it_cota_exp : mientras_TK M expresion hacer_TK M instrucciones fmientras_TK {
 			backpatch(&tc, $3.verdaderos.posiciones, $3.verdaderos.cantidad, $5);
-			if (($6.cantidad != 0) && ($6.cantidad != 0)) {
+			if ($6.cantidad != 0) {
 				backpatch(&tc, $6.posiciones, $6.cantidad, $2);
 			} else {
 				gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, $2);
@@ -810,8 +808,7 @@ it_cota_exp : mientras_TK M expresion hacer_TK M instrucciones fmientras_TK {
 			$$ = $3.falsos;
 		}
 	;
-it_cota_fija : para_TK identificador_TK asignacion_TK expresion hasta_TK expresion hacer_TK instrucciones fpara_TK {
-
+it_cota_fija : para_TK identificador_TK asignacion_TK expresion hasta_TK expresion hacer_TK M instrucciones fpara_TK {
 		}
 	;
 
