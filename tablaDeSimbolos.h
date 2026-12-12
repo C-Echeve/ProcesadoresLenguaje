@@ -22,6 +22,8 @@ void nuevaTablaDeSimbolos(TablaDeSimbolos *);
 bool insertaVariable(TablaDeSimbolos *, char *, Tipo);
 bool insertaConstante(TablaDeSimbolos *, char *, LiteralT);
 int nuevoTemporal(TablaDeSimbolos *, Tipo);
+void generaNombreLiteral(char *, size_t);
+int buscaLiteral(TablaDeSimbolos *, LiteralT);
 int buscaSimbolo(TablaDeSimbolos *, char *);
 void modificaTipo(TablaDeSimbolos *, int, Tipo);
 void imprimeTablaDeSimbolos(TablaDeSimbolos);

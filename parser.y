@@ -556,13 +556,15 @@ expresion : expresion suma_TK expresion {
 			// Si operando era booleano
 			if (($$.type.nombre == BOOLEANO) && ($$.place >= 0) && ($$.verdaderos.cantidad == 0) && ($$.falsos.cantidad == 0)) {
 				LiteralT literalTrue = nuevoLiteralBooleano(VERDADERO);
-				char nTrue[32];
-				snprintf(nTrue, sizeof nTrue, "#literal%d", ts.numSimbolos);
-				char *pTrue = strdup(nTrue);
-				insertaConstante(&ts, pTrue, literalTrue);
-				int posTrue = buscaSimbolo(&ts, pTrue);
-
-				$$.verdaderos = makelist(gen(&tc, "if=", $$.place, posTrue, SIN_OPERANDO));
+				int posLiteral = buscaLiteral(&ts, literalTrue);
+				if(posLiteral == -1) {
+					char nTrue[32];
+					generaNombreLiteral(nTrue, sizeof nTrue);
+					char *pTrue = strdup(nTrue);
+					insertaConstante(&ts, pTrue, literalTrue);
+					posLiteral = buscaSimbolo(&ts, pTrue);
+				}
+				$$.verdaderos = makelist(gen(&tc, "if=", $$.place, posLiteral, SIN_OPERANDO));
 				$$.falsos = makelist(gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO));
 			}
 		}
@@ -583,27 +585,33 @@ expresion : expresion suma_TK expresion {
 				nuevoLiteral = nuevoLiteralReal(literal.valor.valorReal);
 			}
 
-			char nombre[32];
-			snprintf(nombre, sizeof nombre, "#literal%d", ts.numSimbolos);
-			char *nombreLiteral = strdup(nombre);
-			insertaConstante(&ts, nombreLiteral, nuevoLiteral);
+			int posLiteral = buscaLiteral(&ts, nuevoLiteral);
+			if(posLiteral == -1) {
+				char nombre[32];
+				generaNombreLiteral(nombre, sizeof nombre);
+				char *nombreLiteral = strdup(nombre);
+				insertaConstante(&ts, nombreLiteral, nuevoLiteral);
+				posLiteral = buscaSimbolo(&ts, nombreLiteral);
+			}
 
 			$$.verdaderos.cantidad = 0;
 			$$.falsos.cantidad = 0;
 			$$.type.clase = TIPO_SIMPLE;
 			$$.type.nombre = tipoDelValor;
-			$$.place = buscaSimbolo(&ts, nombreLiteral);
+			$$.place = posLiteral;
 
 			if ($$.type.nombre == BOOLEANO) {
-				// Crea literal verdadero para comparar: if place = verdadero goto _
 				LiteralT literalTrue = nuevoLiteralBooleano(VERDADERO);
-				char nTrue[32];
-				snprintf(nTrue, sizeof nTrue, "#literal%d", ts.numSimbolos);
-				char *pTrue = strdup(nTrue);
-				insertaConstante(&ts, pTrue, literalTrue);
-				int posTrue = buscaSimbolo(&ts, pTrue);
+				int posLiteral = buscaLiteral(&ts, literalTrue);
+				if(posLiteral == -1) {
+					char nTrue[32];
+					generaNombreLiteral(nTrue, sizeof nTrue);
+					char *pTrue = strdup(nTrue);
+					insertaConstante(&ts, pTrue, literalTrue);
+					posLiteral = buscaSimbolo(&ts, pTrue);
+				}
 
-				$$.verdaderos = makelist(gen(&tc, "if=", $$.place, posTrue, SIN_OPERANDO));
+				$$.verdaderos = makelist(gen(&tc, "if=", $$.place, posLiteral, SIN_OPERANDO));
 				$$.falsos = makelist(gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO));
 			}
 		}
@@ -748,16 +756,23 @@ asignacion : operando asignacion_TK expresion {
 				LiteralT literalTrue = nuevoLiteralBooleano(VERDADERO);
             	LiteralT literalFalse = nuevoLiteralBooleano(FALSO);
 
-				char nTrue[32], nFalse[32];
-				snprintf(nTrue, sizeof nTrue, "#literal%d", ts.numSimbolos);
-				char *pTrue = strdup(nTrue);
-				insertaConstante(&ts, pTrue, literalTrue);
-				int posTrue = buscaSimbolo(&ts, pTrue);
-
-				snprintf(nFalse, sizeof nFalse, "#literal%d", ts.numSimbolos);
-				char *pFalse = strdup(nFalse);
-				insertaConstante(&ts, pFalse, literalFalse);
-				int posFalse = buscaSimbolo(&ts, pFalse);
+				int posTrue = buscaLiteral(&ts, literalTrue);
+				if(posTrue == -1) {
+					char nTrue[32];
+					generaNombreLiteral(nTrue, sizeof nTrue);
+					char *pTrue = strdup(nTrue);
+					insertaConstante(&ts, pTrue, literalTrue);
+					posTrue = buscaSimbolo(&ts, pTrue);
+				}
+				
+				int posFalse = buscaLiteral(&ts, literalFalse);
+				if(posFalse == -1) {
+					char nFalse[32];
+					generaNombreLiteral(nFalse, sizeof nFalse);
+					char *pFalse = strdup(nFalse);
+					insertaConstante(&ts, pFalse, literalFalse);
+					posFalse = buscaSimbolo(&ts, pFalse);
+				}
 
 				backpatch(&tc, $3.verdaderos.posiciones, $3.verdaderos.cantidad, tc.numCuadruplas);
 				gen(&tc, OP_COPIA, posTrue, SIN_OPERANDO, $1.place);
@@ -811,14 +826,19 @@ it_cota_exp : mientras_TK M expresion hacer_TK M instrucciones fmientras_TK {
 it_cota_fija : para_TK identificador_TK asignacion_TK expresion hasta_TK expresion N hacer_TK M instrucciones fpara_TK {
 			int contador = buscaSimbolo(&ts, $2);
 			int cota = nuevoTemporal(&ts, $6.type);
-			char nombre[32];
-			snprintf(nombre, sizeof nombre, "#literal%d", ts.numSimbolos);
-			char *nombreUno = strdup(nombre);
-			int uno = ts.numSimbolos;
-			insertaConstante(&ts, nombreUno, nuevoLiteralEntero(1));
+
+			LiteralT nuevoLiteral = nuevoLiteralEntero(1);
+			int posLiteral = buscaLiteral(&ts, nuevoLiteral);
+			if(posLiteral == -1) {
+				char nombre[32];
+				generaNombreLiteral(nombre, sizeof nombre);
+				char *nombreUno = strdup(nombre);
+				insertaConstante(&ts, nombreUno, nuevoLiteral);
+				posLiteral = buscaSimbolo(&ts, nombreUno);
+			}
 
 			backpatch(&tc, $10.posiciones, $10.cantidad, tc.numCuadruplas);
-			gen(&tc, OP_SUMA_ENTERA, contador, uno, contador);
+			gen(&tc, OP_SUMA_ENTERA, contador, posLiteral, contador);
 			ListaSaltos vuelta = makelist(gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO));
 
 			backpatch(&tc, $7.posiciones, $7.cantidad, tc.numCuadruplas);

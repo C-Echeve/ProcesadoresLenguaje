@@ -81,6 +81,52 @@ int nuevoTemporal(TablaDeSimbolos *pts, Tipo tipo) {
     return index;
 }
 
+int contadorLiterales = 0;
+
+void generaNombreLiteral(char *nombre, size_t tam) {
+    snprintf(nombre, tam, "#literal%d", contadorLiterales);
+    contadorLiterales += 1;
+}
+
+bool comparaLiterales(LiteralT a, LiteralT b) {
+    if (a.tipoDelValor != b.tipoDelValor) {
+        return false;
+    }
+
+    if (a.tipoDelValor == BOOLEANO) {
+        return a.valor.valorBooleano == b.valor.valorBooleano;
+    }
+    else if (a.tipoDelValor == CADENA) {
+        if ((a.valor.valorCadena == NULL) || (b.valor.valorCadena == NULL)){
+            return a.valor.valorCadena == b.valor.valorCadena;
+        }
+        return strcmp(a.valor.valorCadena, b.valor.valorCadena) == 0;
+    }
+    else if (a.tipoDelValor == CARACTER) {
+        return a.valor.valorCaracter == b.valor.valorCaracter;
+    }
+    else if (a.tipoDelValor == ENTERO) {
+        return a.valor.valorEntero == b.valor.valorEntero;
+    }
+    else if (a.tipoDelValor == REAL) {
+        return a.valor.valorReal == b.valor.valorReal;
+    }
+    return false;
+}
+
+int buscaLiteral(TablaDeSimbolos *pts, LiteralT literal) {
+    int i = 0;
+    while (i < pts->numSimbolos) {
+        if ((pts->tabla[i].simb == CONSTANTE) && (strncmp(pts->tabla[i].nombre, "#literal", 8) == 0)) {
+            if (comparaLiterales(pts->tabla[i].valor, literal)) {
+                return i;
+            }
+        }
+        i += 1;
+    }  
+    return -1;
+}
+
 int buscaSimbolo(TablaDeSimbolos *pts, char *pnombre) {
     int i = 0;
     while (i < pts->numSimbolos && strcmp(pnombre, pts->tabla[i].nombre)) {
