@@ -7,22 +7,20 @@
 algoritmo pruebasVarias;
     ent n, m: entero;
     sal suma: entero;
+{Pre: n = N AND m = M AND M >= N > 0}
 
     const
         LIMITE = 10;
-    fconst
-
+    fconst;
     var
-        tabla : entero[1..10];
+        // tabla[1..10] de entero;
         i, comb, pruebaEnt: entero;
         pruebaEnt1, pruebaEnt2: entero;
         x, pruebaReal: real;
         correcto, pruebaBool: booleano;
         inicial, pruebaCaracter, pruebaCaracterVacio: caracter;
         mensaje1, mensaje2, mensajeVacio: cadena;
-    fvar
-
-    {Pre: n = N AND m = M AND M >= N > 0}
+    fvar;
 
     i := 0;
     suma := 0;
@@ -73,14 +71,14 @@ algoritmo pruebasVarias;
     mientras i < n hacer
         suma := suma + comb;
         comb := comb * (m - i - 1) div (i + 2);
-        i := i + 1;
+        i := i + 1
     fmientras;
 
     si suma >= 0 ->
-            correcto := verdadero;
-        []
-            correcto := falso;
-    fsi
+        correcto := verdadero
+    [] suma < 0 ->
+        correcto := falso
+    fsi;
 
     {Post: n = N AND suma = SUMATORIO(i=1..N)(M sobre i)}
 falgoritmo.

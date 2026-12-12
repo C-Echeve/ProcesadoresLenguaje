@@ -596,7 +596,7 @@ expresion : expresion suma_TK expresion {
 
 			if ($$.type.nombre == BOOLEANO) {
 				// Crea literal verdadero para comparar: if place = verdadero goto _
-				LiteralT literalTrue = nuevoLiteralBooleano(true);
+				LiteralT literalTrue = nuevoLiteralBooleano(VERDADERO);
 				char nTrue[32];
 				snprintf(nTrue, sizeof nTrue, "#literal%d", ts.numSimbolos);
 				char *pTrue = strdup(nTrue);
@@ -701,7 +701,7 @@ operando : identificador_TK {
 				}
 			}
 		}
-	| operando punto_TK operando {
+	| operando punto_TK identificador_TK {
 			TradExpresiones traduccion = {0};
 			traduccion.place = -1;
 			$$ = traduccion;
