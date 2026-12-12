@@ -5,7 +5,8 @@ Integrantes:
 Información:
     Para compilar lo necesario: make o make all
     Para ejecutar sin fichero y escribir el programa a escanear en la terminal:
-        ./compilador
+        ./compilador << 'EOF'
+        Tras ello ya se puede escribir el programa, tiene que finalizarse con EOF.
     Para ejecutar con fichero y escanear a partir del contenido del mismo:
         ./compilador programaX.alg
     Para limpiar los archivos generados por la compilación: make clean
