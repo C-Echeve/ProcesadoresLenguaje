@@ -6,16 +6,10 @@
 #include "nombresDeSimbolos.h"
 #include "literal.h"
 
-typedef union tipoSimbolo {
-	Variable variable;
-	Constante constante;
-} TipoSimbolo;
-
 typedef struct celda {
 	char * nombre;
 	Tipo tipo;
 	NombreDeSimbolo simb;
-	TipoSimbolo tsimb;
 	LiteralT valor;
 } Celda;
 

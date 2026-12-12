@@ -27,7 +27,6 @@ bool insertaVariable(TablaDeSimbolos * pts, char * pidentificador, Tipo tipo) {
         c.nombre = pidentificador;
         c.tipo = tipo;
         c.simb = VARIABLE;
-        // c.tsimb = variable;
 
         pts->tabla[i] = c;
         pts->numSimbolos += 1;
@@ -54,7 +53,6 @@ bool insertaConstante(TablaDeSimbolos * pts, char * pnombre, LiteralT literal) {
         c.nombre = pnombre;
         c.valor = literal;
         c.simb = CONSTANTE;
-        // c.tsimb = constante;
 
         pts->tabla[i] = c;
         pts->numSimbolos += 1;

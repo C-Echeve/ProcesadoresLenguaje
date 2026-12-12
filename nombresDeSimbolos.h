@@ -9,13 +9,6 @@ typedef enum nombreDeSimbolo {
     TEMPORAL
 } NombreDeSimbolo;
 
-typedef struct variable {
-    // Ambito
-    // ...
-} Variable;
-
-typedef LiteralT Constante;
-
 extern const char* stringNombreSimbolo[];
 
 #endif
