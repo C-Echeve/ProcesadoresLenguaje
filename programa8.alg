@@ -1,11 +1,11 @@
 algoritmo pruebaContinuar;
     ent i: entero;
-{Prec: verdadero}
+    sal j: entero;
+{Prec: i < 5}
     var
         j: entero;
     fvar;
 
-    i := 0;
     j := 0;
     mientras i < 5 hacer
         i := i + 1;
@@ -16,5 +16,5 @@ algoritmo pruebaContinuar;
 
         j := i + j
     fmientras
-{Post: verdadero}
+{Post: i = 5 y j modificado}
 falgoritmo.
