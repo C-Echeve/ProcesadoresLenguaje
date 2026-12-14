@@ -36,7 +36,14 @@ ListaSaltos makelist(int posicion) {
 
 ListaSaltos merge(ListaSaltos primera, ListaSaltos segunda) {
     for (int i = 0; i < segunda.cantidad; i++) {
-        primera.posiciones[primera.cantidad++] = segunda.posiciones[i];
+        if (primera.cantidad < MAX_CUADRUPLAS) {
+            primera.posiciones[primera.cantidad++] = segunda.posiciones[i];
+        }
+    }
+    for (int i = 0; i < segunda.cantContinuar; i++) {
+        if (primera.cantContinuar < MAX_CUADRUPLAS) {
+            primera.posContinuar[primera.cantContinuar++] = segunda.posContinuar[i];
+        }
     }
     return primera;
 }

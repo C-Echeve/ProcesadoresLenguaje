@@ -8,11 +8,9 @@ algoritmo pruebasBooleanos;
     x := 1;
     i := 2;
 
-    // Punto 2: asignaciones directas de literales booleanos
     flag1 := verdadero;
     flag2 := falso;
 
-    // Punto 1: booleanos en expresiones logicas y bucles/condicionales
     si flag1 y no flag2 ->
         b1 := 10
     fsi;
@@ -22,7 +20,6 @@ algoritmo pruebasBooleanos;
         b2 := 20
     fmientras;
 
-    // Punto 3: literal booleano en contexto sin control de flujo (lee $$.place)
     res := verdadero
 {Post: verdadero}
 falgoritmo.

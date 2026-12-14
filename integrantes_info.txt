@@ -3,30 +3,47 @@ Integrantes:
     Carlos Echeverría Laborda
 
 Traducción implementada
-    El compilador incorpora a la tabla de símbolos las declaraciones locales
-    entre var y fvar, con sus nombres y tipos. También registra constantes
-    y parámetros de entrada y salida.
+    El compilador incorpora a la tabla de símbolos la declaración de variables
+    entre var y fvar, con sus nombres y tipos.
+    También registra la declaración de constantes y parámetros de entrada y salida.
     Genera código de tres direcciones para asignaciones, expresiones
     aritméticas y booleanas, condicionales si y bucles mientras y para.
-    Muestra la tabla de símbolos y el código intermedio en la terminal.
+    Muestra la tabla de símbolos y el código intermedio en la terminal o lo exporta
+    a un fichero.
 
-Léxico y gramática
+Léxico
+    - Identificadores: comienzan por una letra y pueden contener letras, números y guiones bajos, son "case sensitive".
+    - Palabras reservadas: se utilizan para identificar las palabras propias del lenguaje y no pueden emplearse como identificadores, no son "case sensitive".
+    - Literales: se contemplan valores enteros, reales, booleanos, caracteres y cadenas.
+    - Comentarios especiales (Pre y Post): delimitados por llaves { } y obligatorios de poner tras los parámetros de entrada y/o salida (Pre) y antes de falgoritmo (Post).
+    - Operadores: se reconocen operadores aritméticos, lógicos, relacionales y de asignación.
 
-    Siguiendo un enfoque similar al de C, la gramática usa un único
-    no terminal, expresion, para las operaciones aritméticas, relacionales
-    y booleanas. Así se pueden escribir condiciones como i mod 2 = 0.
+Gramática
+    - Estructura del programa: se organiza en declaracion del algoritmo con las variables de entrada, salida o entrada/salida y un bloque principal, finalizando con la palabra reservada falgoritmo y un punto ".".
+    - Declaraciones: se permiten declaraciones de constantes y variables.
+    - Expresiones: se contemplan operaciones aritméticas y booleanas, operadores unarios, relacionales y paréntesis. Además, se han establecido prioridades y asociatividades para resolver posibles ambigüedades.
+    - Instrucciones: se incluyen asignaciones, alternativas (si), iteraciones (mientras y para).
+    - Generación de código: la gramática incorpora acciones semánticas para generar código intermedio de tres direcciones mediante una tabla de cuádruplas de tamaño fijo.
+    - Tratamiento de expresiones: se utilizan variables temporales, conversiones de enteros a reales y listas de saltos pendientes para las expresiones booleanas y las estructuras de control.
 
 Compilación y comprobación
-    Desde la carpeta extraída, ejecutar make.
+    Desde la carpeta extraída, ejecutar make o make all para compilar.
 
-    Para probar un ejemplo, sustituir X por un número del 1 al 6:
+    Para probar un ejemplo, sustituir X por un número del 1 al 8:
 
         ./compilador programaX.alg
 
-    En la tabla de símbolos del programa 1 debe aparecer aux como VARIABLE
-    de tipo ENTERO. El código de tres direcciones muestra el intercambio.
-    Los programas 2 a 6 prueban condicionales, aritmética, bucles y booleanos.
+    Los programas 1 a 8 prueban aritmética, booleanos, condicionales y bucles.
 
-    También se admite ./compilador < programaX.alg. Para introducir el
-    programa desde el teclado, ejecutar ./compilador y terminar con Ctrl+D.
+    También se admite ./compilador < programaX.alg.
+    Para introducir el programa desde el teclado, ejecutar ./compilador y terminar con Ctrl+D.
+
+    Para extraer el output a un fichero:
+        Si se quiere ver la salida en terminal:
+            ./compilador programaX.alg | tee output.txt
+            ./compilador | tee output.txt
+        Si no se quiere ver la salida en terminal:
+            ./compilador programaX.alg > output.txt
+            ./compilador > output.txt
+
     Para borrar los archivos generados, ejecutar make clean.

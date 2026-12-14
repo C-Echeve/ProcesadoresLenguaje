@@ -729,16 +729,22 @@ operando : identificador_TK {
 instrucciones : instruccion composicion_secuencial_TK M instrucciones {
 			backpatch(&tc, $1.posiciones, $1.cantidad, $3);
 			$$ = $4;
+			for (int i = 0; i < $1.cantContinuar; i++) {
+				$$.posContinuar[$$.cantContinuar++] = $1.posContinuar[i];
+			}
 		}
 	| instruccion {
 			$$ = $1;
 		}
 	;
 instruccion : continuar_TK {
-			$$ = makelist(-1);
+			ListaSaltos saltos = {0};
+			saltos.posContinuar[0] = gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, SIN_OPERANDO);
+			saltos.cantContinuar = 1;
+			$$ = saltos;
 		}
 	| asignacion {
-			$$.cantidad = 0;
+			$$ = (ListaSaltos){0};
 		}
 	| alternativa {
 			$$ = $1;
@@ -747,7 +753,7 @@ instruccion : continuar_TK {
 			$$ = $1;
 		}
 	| accion_ll {
-			$$ = makelist(-1);
+			$$ = (ListaSaltos){0};
 		}
 	;
 asignacion : operando asignacion_TK expresion {
@@ -794,7 +800,8 @@ asignacion : operando asignacion_TK expresion {
 alternativa : si_TK expresion entonces_TK M instrucciones N M lista_opciones fsi_TK {
 			backpatch(&tc, $2.verdaderos.posiciones, $2.verdaderos.cantidad, $4);
 			backpatch(&tc, $2.falsos.posiciones, $2.falsos.cantidad, $7);
-			$$ = merge(merge($5, $6), $8);
+			backpatch(&tc, $6.posiciones, $6.cantidad, tc.numCuadruplas);
+			$$ = merge($5, $8);
 		}
 	;
 lista_opciones : /*empty*/ {
@@ -803,7 +810,8 @@ lista_opciones : /*empty*/ {
 	| si_no_si_TK expresion entonces_TK M instrucciones N M lista_opciones {
 			backpatch(&tc, $2.verdaderos.posiciones, $2.verdaderos.cantidad, $4);
 			backpatch(&tc, $2.falsos.posiciones, $2.falsos.cantidad, $7);
-			$$ = merge(merge($5, $6), $8);
+			backpatch(&tc, $6.posiciones, $6.cantidad, tc.numCuadruplas);
+			$$ = merge($5, $8);
 		}
 	;
 iteracion : it_cota_fija {
@@ -815,12 +823,14 @@ iteracion : it_cota_fija {
 	;
 it_cota_exp : mientras_TK M expresion hacer_TK M instrucciones fmientras_TK {
 			backpatch(&tc, $3.verdaderos.posiciones, $3.verdaderos.cantidad, $5);
+			backpatch(&tc, $6.posContinuar, $6.cantContinuar, $2);
 			if ($6.cantidad != 0) {
 				backpatch(&tc, $6.posiciones, $6.cantidad, $2);
 			} else {
 				gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, $2);
 			}
 			$$ = $3.falsos;
+			$$.cantContinuar = 0;
 		}
 	;
 it_cota_fija : para_TK identificador_TK asignacion_TK expresion hasta_TK expresion N hacer_TK M instrucciones fpara_TK {
@@ -847,6 +857,7 @@ it_cota_fija : para_TK identificador_TK asignacion_TK expresion hasta_TK expresi
 
 			backpatch(&tc, vuelta.posiciones, vuelta.cantidad, tc.numCuadruplas);
 			$$ = makelist(gen(&tc, "if>", contador, cota, SIN_OPERANDO));
+			$$.cantContinuar = 0;
 			gen(&tc, "goto", SIN_OPERANDO, SIN_OPERANDO, $9);
 		}
 	;

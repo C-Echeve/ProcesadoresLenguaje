@@ -44,6 +44,8 @@ typedef struct {
 typedef struct {
     int posiciones[MAX_CUADRUPLAS];
     int cantidad;
+    int posContinuar[MAX_CUADRUPLAS];
+    int cantContinuar;
 } ListaSaltos;
 
 void nuevaTablaDeCuadruplas(TablaDeCuadruplas *);
