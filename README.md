@@ -8,8 +8,9 @@ Práctica de la asignatura de Procesadores de Lenguaje perteneciente al 7º seme
 ## Información sobre el scanner:
     Para compilar lo necesario: make o make all
     Para ejecutar sin fichero y escribir el programa a escanear en la terminal:
-        ./a.out
+        ./compilador
     Para ejecutar con fichero y escanear a partir del contenido del mismo:
-        cat programaX.alg | ./a.out
-        ./a.out < programaX.alg
+        ./compilador programaX.alg
+        cat programaX.alg | ./compilador
+        ./compilador < programaX.alg
     Para limpiar los archivos generados por la compilación: make clean

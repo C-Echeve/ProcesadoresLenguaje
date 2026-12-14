@@ -3,7 +3,7 @@
 
 #include "tablaDeSimbolos.h"
 
-#define MAX_CUADRUPLAS 100
+#define MAX_CUADRUPLAS 150
 #define SIN_OPERANDO (-1)
 
 #define OP_COPIA ":="

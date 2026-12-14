@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "tablaDeCuadruplas.h"
 
@@ -9,7 +10,8 @@ void nuevaTablaDeCuadruplas(TablaDeCuadruplas *tabla) {
 int gen(TablaDeCuadruplas *tabla, char *operador, int operando1, int operando2, int resultado) {
     int indice = tabla->numCuadruplas;
     if (indice >= MAX_CUADRUPLAS) {
-        return -1;
+        fprintf(stderr, "Se ha superado el límite de %d cuádruplas.\n", MAX_CUADRUPLAS);
+        exit(EXIT_FAILURE);
     }
 
     tabla->tabla[indice] = (Cuadrupla){operador, operando1, operando2, resultado};

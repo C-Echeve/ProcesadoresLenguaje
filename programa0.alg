@@ -78,7 +78,7 @@ algoritmo pruebasVarias;
         correcto := verdadero
     [] suma < 0 ->
         correcto := falso
-    fsi;
+    fsi
 
     {Post: n = N AND suma = SUMATORIO(i=1..N)(M sobre i)}
 falgoritmo.
