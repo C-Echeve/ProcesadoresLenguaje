@@ -2,11 +2,31 @@ Integrantes:
     Jialiang Chen
     Carlos Echeverría Laborda
 
-Información:
-    Para compilar lo necesario: make o make all
-    Para ejecutar sin fichero y escribir el programa a escanear en la terminal:
-        ./compilador << 'EOF'
-        Tras ello ya se puede escribir el programa, tiene que finalizarse con EOF.
-    Para ejecutar con fichero y escanear a partir del contenido del mismo:
+Traducción implementada
+    El compilador incorpora a la tabla de símbolos las declaraciones locales
+    entre var y fvar, con sus nombres y tipos. También registra constantes
+    y parámetros de entrada y salida.
+    Genera código de tres direcciones para asignaciones, expresiones
+    aritméticas y booleanas, condicionales si y bucles mientras y para.
+    Muestra la tabla de símbolos y el código intermedio en la terminal.
+
+Léxico y gramática
+
+    Siguiendo un enfoque similar al de C, la gramática usa un único
+    no terminal, expresion, para las operaciones aritméticas, relacionales
+    y booleanas. Así se pueden escribir condiciones como i mod 2 = 0.
+
+Compilación y comprobación
+    Desde la carpeta extraída, ejecutar make.
+
+    Para probar un ejemplo, sustituir X por un número del 1 al 6:
+
         ./compilador programaX.alg
-    Para limpiar los archivos generados por la compilación: make clean
+
+    En la tabla de símbolos del programa 1 debe aparecer aux como VARIABLE
+    de tipo ENTERO. El código de tres direcciones muestra el intercambio.
+    Los programas 2 a 6 prueban condicionales, aritmética, bucles y booleanos.
+
+    También se admite ./compilador < programaX.alg. Para introducir el
+    programa desde el teclado, ejecutar ./compilador y terminar con Ctrl+D.
+    Para borrar los archivos generados, ejecutar make clean.
